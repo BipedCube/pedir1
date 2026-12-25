@@ -55,7 +55,14 @@ export function formatPt(value: number, decimals = 1): string {
   });
 }
 
-export type DrugCategory = 'Todas' | 'Antibióticos' | 'Sintomáticos' | 'Respiratório' | 'Emergência';
+export type DrugCategory =
+  | 'Todas'
+  | 'Antibióticos'
+  | 'Antifúngicos'
+  | 'Antiparasitários'
+  | 'Sintomáticos'
+  | 'Respiratório'
+  | 'Emergência';
 
 export interface DrugDoseResult {
   id: string;
@@ -71,8 +78,18 @@ export interface DrugDoseResult {
 
 export interface ConcentrationPrefs {
   amox: '250' | '400';
+  cefaclor?: '250' | '375';
   ibu: '100' | '50';
   pred: '3' | '1';
+}
+
+function ivermectinTabletsLabel(kg: number): { label: string; mg: number } {
+  if (kg <= 24) return { label: '½ comprimido (3 mg)', mg: 3 };
+  if (kg <= 35) return { label: '1 comprimido (6 mg)', mg: 6 };
+  if (kg <= 50) return { label: '1½ comprimido (9 mg)', mg: 9 };
+  if (kg <= 65) return { label: '2 comprimidos (12 mg)', mg: 12 };
+  if (kg <= 79) return { label: '2½ comprimidos (15 mg)', mg: 15 };
+  return { label: '3 comprimidos (18 mg)', mg: 18 };
 }
 
 export function computePediatricDoses(
@@ -85,9 +102,20 @@ export function computePediatricDoses(
   const age = getAgeBand(ageKey);
 
   if (age.isNeonatal || kg < 3) return [];
-  if (!['250','400'].includes(prefs.amox) || !['50','100'].includes(prefs.ibu) || !['1','3'].includes(prefs.pred)) {
+  const cefaclorConc = prefs.cefaclor ?? '250';
+  if (
+    !['250', '400'].includes(prefs.amox) ||
+    !['250', '375'].includes(cefaclorConc) ||
+    !['50', '100'].includes(prefs.ibu) ||
+    !['1', '3'].includes(prefs.pred)
+  ) {
     throw new RangeError('Confirme a concentração do frasco.');
   }
+
+  const under1Year = age.under6Months || age.key === '6-11m';
+  const under2Years = under1Year || age.key === '1-2a';
+
+  // ==================== ANTIBIÓTICOS ====================
   // Amoxicilina: ALWAYS calculate volume from the EXACT selected concentration
   const amoxMgPerMl = Number(prefs.amox) / 5; // 400mg/5mL = 80 mg/mL; 250mg/5mL = 50 mg/mL
   const amox50MgDose = Math.min(500, (kg * 50) / 3);
@@ -99,6 +127,25 @@ export function computePediatricDoses(
   const amoxClavMgDose = Math.min(875, (kg * 45) / 2);
   const amoxClavMl = amoxClavMgDose / 80;
 
+  // Sulfametoxazol + Trimetoprima 200 + 40 mg / 5 mL (8 mg/mL de TMP)
+  const smxTmpLowMgDose = Math.min(160, (kg * 6) / 2); // 6 mg/kg/dia TMP
+  const smxTmpHighMgDose = Math.min(160, (kg * 8) / 2); // 8 mg/kg/dia TMP
+  const smxTmpLowMl = smxTmpLowMgDose / 8;
+  const smxTmpHighMl = smxTmpHighMgDose / 8;
+
+  // Cefalexina 250 mg / 5 mL (50 mg/mL)
+  const cefalexina25MgDose = Math.min(500, (kg * 25) / 4);
+  const cefalexina50MgDose = Math.min(500, (kg * 50) / 4);
+  const cefalexina25Ml = cefalexina25MgDose / 50;
+  const cefalexina50Ml = cefalexina50MgDose / 50;
+
+  // Cefaclor 250 mg / 5 mL (50 mg/mL) OU 375 mg / 5 mL (75 mg/mL) — bula máx 1 g/dia
+  const cefaclorMgPerMl = Number(cefaclorConc) / 5;
+  const cefaclor20MgDose = Math.min(1000 / 3, (kg * 20) / 3);
+  const cefaclor40MgDose = Math.min(1000 / 3, (kg * 40) / 3);
+  const cefaclor20Ml = cefaclor20MgDose / cefaclorMgPerMl;
+  const cefaclor40Ml = cefaclor40MgDose / cefaclorMgPerMl;
+
   // Azitromicina 200 mg / 5 mL (40 mg/mL)
   const azitroMg = Math.min(500, kg * 10);
   const azitroMl = azitroMg / 40;
@@ -107,6 +154,35 @@ export function computePediatricDoses(
   const ceftri50 = Math.min(2000, Math.round(kg * 50));
   const ceftri100 = Math.min(4000, Math.round(kg * 100));
 
+  // Ceftazidima EV/IM (crianças > 2 meses: 100 mg/kg/dia 8/8h; grave/Pseudomonas/meningite 150 mg/kg/dia 8/8h; máx 6 g/dia)
+  const ceftaz100Dose = Math.min(2000, Math.round((kg * 100) / 3));
+  const ceftaz150Dose = Math.min(2000, Math.round((kg * 150) / 3));
+
+  // ==================== ANTIFÚNGICOS ====================
+  // Fluconazol VO/EV
+  const fluco3Mg = Math.min(400, Math.round(kg * 3));
+  const fluco6Mg = Math.min(400, Math.round(kg * 6));
+  const fluco12Mg = Math.min(800, Math.round(kg * 12));
+
+  // Griseofulvina VO (Tinea capitis SBP: 15-20 mg/kg/dia, máx 1 g/dia)
+  const grisLowMg = Math.min(1000, Math.round(kg * 15));
+  const grisHighMg = Math.min(1000, Math.round(kg * 20));
+
+  // ==================== ANTIPARASITÁRIOS ====================
+  // Ivermectina 6 mg comprimido (tabela oficial bula Brasil, ≥ 15 kg e ≥ 5 anos)
+  const iverm = ivermectinTabletsLabel(kg);
+
+  // Metronidazol (Benzoilmetronidazol 40 mg/mL = 25 mg/mL de metronidazol base)
+  const metroGiardiaMgDose = Math.min(250, (kg * 15) / 3);
+  const metroGiardiaMl = metroGiardiaMgDose / 25;
+  const metroAmebaMgDose = Math.min(750, (kg * 40) / 3);
+  const metroAmebaMl = metroAmebaMgDose / 25;
+
+  // Nitazoxanida 20 mg/mL (7,5 mg/kg/dose = 0,375 mL/kg/dose 12/12h por 3 dias, máx 500 mg/dose)
+  const nitazoMgDose = Math.min(500, kg * 7.5);
+  const nitazoMl = nitazoMgDose / 20;
+
+  // ==================== SINTOMÁTICOS ====================
   // SBP, Abordagem da febre aguda em pediatria, tabela de antitérmicos.
   // Use mg/mL: the number of drops per mL depends on the actual product.
   const dipironaMg = Math.min(1000, kg * 15);
@@ -118,6 +194,7 @@ export function computePediatricDoses(
   const ondaCap = kg < 40 ? 4 : 8;
   const ondaMg = Math.min(ondaCap, kg * 0.15);
 
+  // ==================== RESPIRATÓRIO ====================
   // Prednisolona solução oral: 3 mg/mL OU 1 mg/mL
   const predMgPerMl = prefs.pred === '1' ? 1 : 3;
   const predMg = Math.min(60, kg * 1);
@@ -129,6 +206,7 @@ export function computePediatricDoses(
   // Salbutamol spray 100 mcg/jato
   const salbJatos = kg < 20 ? '2–4 jatos' : '4–6 jatos';
 
+  // ==================== EMERGÊNCIA ====================
   // Adrenalina RCP (1:10.000 -> 0,1 mg/mL)
   const adrRcpMl = Math.min(10, kg * 0.1);
   const adrRcpMg = adrRcpMl * 0.1;
@@ -137,6 +215,7 @@ export function computePediatricDoses(
   const adrAnafMl = kg * 0.01;
 
   const doses: DrugDoseResult[] = [
+    // --- Antibióticos ---
     {
       id: 'amox',
       category: 'Antibióticos',
@@ -162,6 +241,38 @@ export function computePediatricDoses(
         : undefined,
     },
     {
+      id: 'smx_tmp',
+      category: 'Antibióticos',
+      name: 'Sulfametoxazol + Trimetoprima (SMX-TMP)',
+      presentation: '200 mg SMX + 40 mg TMP / 5 mL (8 mg/mL de TMP)',
+      primaryDose: `${formatPt(smxTmpLowMl)}–${formatPt(smxTmpHighMl)} mL VO 12/12h`,
+      detail: `6–8 mg/kg/dia de TMP (30–40 mg/kg/dia de SMX): ${Math.round(smxTmpLowMgDose)}–${Math.round(smxTmpHighMgDose)} mg de TMP por dose 12/12h (teto 160 mg TMP / 800 mg SMX = 20 mL/dose). Infecções graves / MRSA comunitário: 8–12 mg/kg/dia de TMP conforme protocolo.`,
+      warning: age.under3Months
+        ? 'Evitar em < 2 meses (risco de hiperbilirrubinemia/kernicterus); conferir idade exata e protocolo em < 3 meses.'
+        : undefined,
+    },
+    {
+      id: 'cefalexina',
+      category: 'Antibióticos',
+      name: 'Cefalexina suspensão oral',
+      presentation: '250 mg / 5 mL (50 mg/mL)',
+      primaryDose: `${formatPt(cefalexina50Ml)} mL VO 6/6h`,
+      detail: `50 mg/kg/dia (teto usual 500 mg/dose): ${Math.round(cefalexina50MgDose)} mg (${formatPt(cefalexina50Ml)} mL) 6/6h • Quadros leves (25 mg/kg/dia): ${Math.round(cefalexina25MgDose)} mg (${formatPt(cefalexina25Ml)} mL) 6/6h • Infecções mais graves até 100 mg/kg/dia (máx 4 g/dia).`,
+    },
+    {
+      id: 'cefaclor',
+      category: 'Antibióticos',
+      name: 'Cefaclor suspensão oral',
+      presentation: cefaclorConc === '375' ? '375 mg / 5 mL (75 mg/mL)' : '250 mg / 5 mL (50 mg/mL)',
+      primaryDose: `${formatPt(cefaclor20Ml)} mL VO 8/8h`,
+      detail: `Dose usual (20 mg/kg/dia): ${Math.round(cefaclor20MgDose)} mg (${formatPt(cefaclor20Ml)} mL) 8/8h • Otite média / infecções mais graves (40 mg/kg/dia): ${Math.round(cefaclor40MgDose)} mg (${formatPt(cefaclor40Ml)} mL) 8/8h nesta mesma concentração (${cefaclorConc} mg/5 mL). Teto aplicado de 1 g/dia (bula).`,
+      concentrationOptions: [
+        { id: '250', label: '250 mg/5 mL' },
+        { id: '375', label: '375 mg/5 mL' },
+      ],
+      selectedConcentrationId: cefaclorConc,
+    },
+    {
       id: 'azitro',
       category: 'Antibióticos',
       name: 'Azitromicina suspensão',
@@ -177,6 +288,129 @@ export function computePediatricDoses(
       primaryDose: `${ceftri50} mg/dia`,
       detail: `Infecções habituais (50 mg/kg/dia, 1x/dia, máx 2 g/d): ${ceftri50} mg • Meningite / sepse (100 mg/kg/dia, 12/12h, máx 4 g/d): ${ceftri100} mg/dia.`,
     },
+    {
+      id: 'ceftazidima',
+      category: 'Antibióticos',
+      name: 'Ceftazidima',
+      presentation: 'EV ou IM (cefalosporina 3ª geração antipseudomonas)',
+      primaryDose: `${ceftaz100Dose} mg EV 8/8h`,
+      detail: `Dose habitual hospitalar (100 mg/kg/dia, 8/8h): ${ceftaz100Dose} mg/dose • Infecções graves / Pseudomonas / neutropenia febril / meningite (150 mg/kg/dia, 8/8h): ${ceftaz150Dose} mg/dose (teto 2 g/dose = 6 g/dia). Ajustar em disfunção renal.`,
+      warning: age.under3Months
+        ? 'Lactentes ≤ 2 meses têm esquema reduzido (25–60 mg/kg/dia 12/12h) por meia-vida prolongada — conferir protocolo hospitalar.'
+        : undefined,
+    },
+
+    // --- Antifúngicos ---
+    {
+      id: 'fluconazol',
+      category: 'Antifúngicos',
+      name: 'Fluconazol',
+      presentation: 'VO (suspensão / cápsula) ou EV (2 mg/mL)',
+      primaryDose: `${fluco6Mg} mg 1x/dia (6 mg/kg)`,
+      detail: `Candidíase orofaríngea: ataque de 6 mg/kg (${fluco6Mg} mg) no D1 e manutenção 3 mg/kg/dia (${fluco3Mg} mg/dia, teto 400 mg/d) • Candidíase invasiva / criptococose: 6–12 mg/kg/dia (${fluco6Mg}–${fluco12Mg} mg/dia, teto 400–800 mg/d) • Tinea capitis (SBP): 6 mg/kg/dia por 3–6 sem. Conferir função renal e interações.`,
+    },
+    {
+      id: 'nistatina',
+      category: 'Antifúngicos',
+      name: 'Nistatina suspensão oral',
+      presentation: '100.000 UI / mL (candidíase oral / "sapinho")',
+      primaryDose: under1Year ? '1–2 mL VO 6/6h' : '1–6 mL VO 6/6h',
+      detail: under1Year
+        ? 'Lactentes: 1 a 2 mL (100.000–200.000 UI) 4x/dia, aplicando metade em cada lado da boca. Manter por 48h após resolução das placas.'
+        : 'Crianças: 1 a 6 mL (100.000–600.000 UI) 4x/dia; manter em contato com a mucosa oral antes de engolir. Continuar 48h após desaparecerem as lesões.',
+    },
+    {
+      id: 'miconazol_oral',
+      category: 'Antifúngicos',
+      name: 'Miconazol gel oral',
+      presentation: '20 mg / g (uso tópico na mucosa oral)',
+      primaryDose: age.key === '6-11m' || age.key === '1-2a' ? '1,25 mL (¼ colher) 4x/dia' : '2,5 mL (½ colher) 4x/dia',
+      detail:
+        'Aplicar em pequenas porções sobre as lesões após as refeições (nunca no fundo da garganta). Manter por pelo menos 1 semana após desaparecimento dos sintomas.',
+      warning: age.under6Months
+        ? 'Contraindicado em < 6 meses pelo risco de engasgo/asfixia — preferir Nistatina suspensão oral.'
+        : undefined,
+    },
+    {
+      id: 'griseofulvina',
+      category: 'Antifúngicos',
+      name: 'Griseofulvina (Tinea capitis)',
+      presentation: 'Comprimido 500 mg (1ª escolha SBP na Tinea capitis)',
+      primaryDose: `${grisLowMg}–${grisHighMg} mg VO 1x/dia`,
+      detail: `15–20 mg/kg/dia VO (teto 1.000 mg/dia para ≥ 50 kg) por ~8 semanas, ingerida com refeições gordurosas para melhor absorção (SBP). Em crianças de 1–2 anos, confirmar idade ≥ 2 anos antes de prescrever.`,
+      warning: under1Year
+        ? 'Uso pediátrico habitual a partir de 2 anos — conferir protocolo dermatológico para lactentes.'
+        : undefined,
+    },
+
+    // --- Antiparasitários ---
+    {
+      id: 'ivermectina',
+      category: 'Antiparasitários',
+      name: 'Ivermectina',
+      presentation: 'Comprimido 6 mg (escabiose, pediculose, estrongiloidíase, larva migrans)',
+      primaryDose: `${iverm.label} dose única`,
+      detail: `Tabela oficial (~200 mcg/kg VO dose única com água; ${iverm.mg} mg para ${formatWeight(kg)} kg). Na escabiose, repetir após 7–14 dias e tratar contactantes.${age.key === '3-5a' ? ' Atenção: confirmar idade ≥ 5 anos (contraindicada em < 5 anos ou < 15 kg pela bula/SBP).' : ''}`,
+      warning:
+        kg < 15 || under2Years
+          ? 'Contraindicada em < 15 kg ou < 5 anos (bula / SBP). Na escabiose, preferir Permetrina loção 5% (≥ 2 meses).'
+          : undefined,
+    },
+    {
+      id: 'albendazol',
+      category: 'Antiparasitários',
+      name: 'Albendazol suspensão oral',
+      presentation: '400 mg / 10 mL (40 mg/mL)',
+      primaryDose: age.key === '1-2a' ? '5,0 mL (200 mg) VO' : '10,0 mL (400 mg) VO',
+      detail:
+        age.key === '1-2a'
+          ? 'Entre 1 e 2 anos (SBP/OMS): 200 mg (5 mL) dose única em helmintíases (confirmar idade exata; bula nacional frequentemente restringe a ≥ 2 anos). A partir de 2 anos: 400 mg (10 mL).'
+          : 'Ascaridíase, enterobíase e ancilostomíase: 400 mg (10 mL) VO dose única (repetir em 14d na enterobíase) • Giardíase: 400 mg 1x/dia por 5 dias • Larva migrans: 400 mg/dia por 3–5 dias.',
+      warning: under1Year ? 'Contraindicado em < 1 ano de idade.' : undefined,
+    },
+    {
+      id: 'mebendazol',
+      category: 'Antiparasitários',
+      name: 'Mebendazol suspensão oral',
+      presentation: '100 mg / 5 mL (20 mg/mL)',
+      primaryDose: '5,0 mL (100 mg) VO 12/12h',
+      detail:
+        'Helmintíases (ascaridíase, tricuríase, ancilostomíase): 100 mg (5 mL) 12/12h por 3 dias • Enterobíase (oxiuríase): 100 mg (5 mL) dose única, repetir em 2 semanas.',
+      warning: under1Year
+        ? 'Evitar em < 1 ano (risco raro de convulsões relatado em lactentes; conferir bula para < 2 anos).'
+        : undefined,
+    },
+    {
+      id: 'metronidazol',
+      category: 'Antiparasitários',
+      name: 'Metronidazol (Benzoilmetronidazol)',
+      presentation: '40 mg/mL de benzoilmetronidazol (= 25 mg/mL de metronidazol base)',
+      primaryDose: `${formatPt(metroGiardiaMl)} mL VO 8/8h`,
+      detail: `Giardíase (15 mg/kg/dia de metronidazol base, teto 250 mg/dose): ${Math.round(metroGiardiaMgDose)} mg (${formatPt(metroGiardiaMl)} mL) 8/8h por 5–7 dias • Amebíase invasiva (35–50 mg/kg/dia, calc. 40 mg/kg/d, teto 750 mg/dose): ${Math.round(metroAmebaMgDose)} mg (${formatPt(metroAmebaMl)} mL) 8/8h por 7–10 dias. Volume já calculado na equivalência de 25 mg/mL de metronidazol base.`,
+    },
+    {
+      id: 'nitazoxanida',
+      category: 'Antiparasitários',
+      name: 'Nitazoxanida suspensão oral',
+      presentation: '20 mg / mL (pó para suspensão oral)',
+      primaryDose: `${formatPt(nitazoMl)} mL VO 12/12h`,
+      detail: `7,5 mg/kg/dose (0,375 mL/kg/dose): ${Math.round(nitazoMgDose)} mg (${formatPt(nitazoMl)} mL) 12/12h por 3 dias consecutivos, junto às refeições (teto 500 mg = 25 mL/dose). Pode causar coloração amarelo-esverdeada na urina.`,
+      warning: under1Year ? 'Contraindicada em menores de 1 ano de idade (bula / SBP).' : undefined,
+    },
+    {
+      id: 'permetrina',
+      category: 'Antiparasitários',
+      name: 'Permetrina loção 5% (Escabiose)',
+      presentation: 'Loção / creme 5% — 1ª escolha SBP (uso tópico)',
+      primaryDose: 'Aplicação tópica noturna',
+      detail:
+        'Aplicar em toda a pele à noite (em lactentes e crianças pequenas incluir couro cabeludo e face, poupando olhos/boca), manter por 8–14 horas, lavar pela manhã e repetir em 7 dias. Tratar contactantes e higienizar roupas.',
+      warning: age.under3Months
+        ? 'Recomendação SBP a partir de 2 meses de idade — em < 2 meses avaliar alternativa tópica (ex.: enxofre precipitado) conforme protocolo.'
+        : undefined,
+    },
+
+    // --- Sintomáticos ---
     {
       id: 'dipirona',
       category: 'Sintomáticos',
@@ -218,6 +452,8 @@ export function computePediatricDoses(
       detail: `0,15 mg/kg/dose (máx ${ondaCap} mg) — útil para viabilizar TRO em vômitos persistentes.`,
       warning: age.under6Months ? 'Uso em < 6 meses requer critério médico rigoroso.' : undefined,
     },
+
+    // --- Respiratório ---
     {
       id: 'prednisolona',
       category: 'Respiratório',
@@ -247,6 +483,8 @@ export function computePediatricDoses(
       primaryDose: `${salbJatos} a cada 20 min`,
       detail: `Até 3 ciclos na 1ª hora em crise de asma. Não indicar de rotina na bronquiolite viral aguda típica (SBP).`,
     },
+
+    // --- Emergência ---
     {
       id: 'adrenalina_rcp',
       category: 'Emergência',

@@ -297,6 +297,49 @@ describe('Travas de entrada, frascos e calendário', () => {
     expect(vaccines('4 meses')).toContain('VPC10');
     expect(vaccines('12 meses')).toContain('2+1');
   });
+
+  it('calcula corretamente os novos antibióticos (SMX-TMP, Cefalexina, Cefaclor 250/375 e Ceftazidima) com travas de idade', () => {
+    const c250 = computePediatricDoses(18, '3-5a', { amox: '250', cefaclor: '250', ibu: '100', pred: '3' });
+    const c375 = computePediatricDoses(18, '3-5a', { amox: '250', cefaclor: '375', ibu: '100', pred: '3' });
+
+    // SMX-TMP 18 kg: 6-8 mg/kg/d TMP -> 54-72 mg/dose -> /8 mg/mL = 6,8-9,0 mL 12/12h
+    expect(c250.find((d) => d.id === 'smx_tmp')?.primaryDose).toContain('6,8–9,0 mL');
+    // Cefalexina 18 kg @ 50 mg/kg/d = 225 mg/dose 6/6h -> /50 = 4,5 mL
+    expect(c250.find((d) => d.id === 'cefalexina')?.primaryDose).toContain('4,5 mL');
+    // Cefaclor 18 kg @ 20 mg/kg/d = 120 mg/dose 8/8h -> 2,4 mL (250/5) vs 1,6 mL (375/5)
+    expect(c250.find((d) => d.id === 'cefaclor')?.primaryDose).toContain('2,4 mL');
+    expect(c375.find((d) => d.id === 'cefaclor')?.primaryDose).toContain('1,6 mL');
+    // Ceftazidima 18 kg @ 100 mg/kg/d 8/8h = 600 mg EV 8/8h
+    expect(c250.find((d) => d.id === 'ceftazidima')?.primaryDose).toContain('600 mg');
+
+    // Bloqueio em < 3 meses (1-2m) para SMX-TMP e Ceftazidima
+    const infant = computePediatricDoses(4.5, '1-2m', prefs);
+    expect(infant.find((d) => d.id === 'smx_tmp')?.primaryDose).toContain('bloqueado');
+    expect(infant.find((d) => d.id === 'ceftazidima')?.primaryDose).toContain('bloqueado');
+  });
+
+  it('inclui Antifúngicos e Antiparasitários com equivalência do benzoilmetronidazol e travas de peso/idade', () => {
+    const child = computePediatricDoses(20, '6-11a', prefs);
+    expect(child.find((d) => d.id === 'fluconazol')?.category).toBe('Antifúngicos');
+    expect(child.find((d) => d.id === 'fluconazol')?.primaryDose).toContain('120 mg');
+    expect(child.find((d) => d.id === 'nistatina')?.category).toBe('Antifúngicos');
+    expect(child.find((d) => d.id === 'ivermectina')?.category).toBe('Antiparasitários');
+    expect(child.find((d) => d.id === 'ivermectina')?.primaryDose).toContain('½ comprimido');
+    // Benzoilmetronidazol 40 mg/mL = 25 mg/mL base -> 20 kg @ 15 mg/kg/d = 100 mg/dose -> 4,0 mL
+    expect(child.find((d) => d.id === 'metronidazol')?.primaryDose).toContain('4,0 mL');
+    // Nitazoxanida 20 kg @ 7,5 mg/kg/dose = 150 mg / 20 mg/mL = 7,5 mL
+    expect(child.find((d) => d.id === 'nitazoxanida')?.primaryDose).toContain('7,5 mL');
+
+    // Bloqueios de segurança: Ivermectina < 15 kg; Miconazol < 6m; Nitazoxanida e Albendazol < 1a
+    const toddler12kg = computePediatricDoses(12, '1-2a', prefs);
+    expect(toddler12kg.find((d) => d.id === 'ivermectina')?.primaryDose).toContain('bloqueado');
+
+    const baby5m = computePediatricDoses(7, '3-5m', prefs);
+    expect(baby5m.find((d) => d.id === 'miconazol_oral')?.primaryDose).toContain('bloqueado');
+    expect(baby5m.find((d) => d.id === 'nitazoxanida')?.primaryDose).toContain('bloqueado');
+    expect(baby5m.find((d) => d.id === 'albendazol')?.primaryDose).toContain('bloqueado');
+    expect(baby5m.find((d) => d.id === 'nistatina')?.primaryDose).toContain('1–2 mL');
+  });
 });
 
 describe('Interoperabilidade e migração de dados reais', () => {

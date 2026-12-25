@@ -29,6 +29,8 @@ type PocketTab = 'doses' | 'fluids' | 'scores' | 'vaccines';
 const DRUG_CATEGORIES: DrugCategory[] = [
   'Todas',
   'Antibióticos',
+  'Antifúngicos',
+  'Antiparasitários',
   'Sintomáticos',
   'Respiratório',
   'Emergência',
@@ -51,6 +53,7 @@ export function ClinicalPocketScreen() {
   const [doseSearch, setDoseSearch] = useState('');
   const [concPrefs, setConcPrefs] = useState<ConcentrationPrefs>({
     amox: '250',
+    cefaclor: '250',
     ibu: '100',
     pred: '3',
   });
@@ -109,6 +112,7 @@ export function ClinicalPocketScreen() {
   const handleConcentrationChange = (drugId: string, optionId: string) => {
     setConcPrefs((prev) => {
       if (drugId === 'amox') return { ...prev, amox: optionId as '250' | '400' };
+      if (drugId === 'cefaclor') return { ...prev, cefaclor: optionId as '250' | '375' };
       if (drugId === 'ibuprofeno') return { ...prev, ibu: optionId as '100' | '50' };
       if (drugId === 'prednisolona') return { ...prev, pred: optionId as '3' | '1' };
       return prev;
@@ -278,7 +282,7 @@ export function ClinicalPocketScreen() {
                 type="search"
                 className="input"
                 style={{ paddingLeft: 34 }}
-                placeholder="Filtrar medicação (ex: amoxicilina, dipirona, adrenalina)..."
+                placeholder="Filtrar medicação (ex: cefalexina, fluconazol, ivermectina, dipirona)..."
                 value={doseSearch}
                 onChange={(e) => setDoseSearch(e.target.value)}
               />
@@ -365,39 +369,41 @@ export function ClinicalPocketScreen() {
             )}
           </div>
 
-          {/* Quick PALS Reference Strip */}
-          <div className="card card-compact stack-sm">
-            <div className="row-between">
-              <h2 className="card-title">Referência Rápida PALS ({formatWeight(parsedKg)} kg)</h2>
-              <span className="badge badge-muted">{ageBand.label}</span>
+          {/* Quick PALS Reference Strip — strictly inside Emergência category */}
+          {doseCategory === 'Emergência' && (
+            <div className="card card-compact stack-sm">
+              <div className="row-between">
+                <h2 className="card-title">Referência Rápida PALS ({formatWeight(parsedKg)} kg)</h2>
+                <span className="badge badge-muted">{ageBand.label}</span>
+              </div>
+              <div className="pals-grid">
+                <div className="card-subtle">
+                  <div className="muted" style={{ fontSize: 11 }}>
+                    Estimativa de TOT com cuff (≥ 2 anos)
+                  </div>
+                  <div className="mono" style={{ fontWeight: 700, fontSize: 14, marginTop: 2 }}>
+                    3,5 + idade em anos ÷ 4 (mm)
+                  </div>
+                </div>
+                <div className="card-subtle">
+                  <div className="muted" style={{ fontSize: 11 }}>
+                    Desfibrilação (FV/TVsp)
+                  </div>
+                  <div className="mono" style={{ fontWeight: 700, fontSize: 14, marginTop: 2 }}>
+                    {Math.min(200, Math.round(parsedKg * 2))} J → {Math.min(360, Math.round(parsedKg * 4))} J
+                  </div>
+                </div>
+                <div className="card-subtle">
+                  <div className="muted" style={{ fontSize: 11 }}>
+                    Hipoglicemia (SG 10%)
+                  </div>
+                  <div className="mono" style={{ fontWeight: 700, fontSize: 14, marginTop: 2 }}>
+                    {formatPt(parsedKg * 2)} mL IV (2 mL/kg)
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="pals-grid">
-              <div className="card-subtle">
-                <div className="muted" style={{ fontSize: 11 }}>
-                  Estimativa de TOT com cuff (≥ 2 anos)
-                </div>
-                <div className="mono" style={{ fontWeight: 700, fontSize: 14, marginTop: 2 }}>
-                  3,5 + idade em anos ÷ 4 (mm)
-                </div>
-              </div>
-              <div className="card-subtle">
-                <div className="muted" style={{ fontSize: 11 }}>
-                  Desfibrilação (FV/TVsp)
-                </div>
-                <div className="mono" style={{ fontWeight: 700, fontSize: 14, marginTop: 2 }}>
-                  {Math.min(200, Math.round(parsedKg * 2))} J → {Math.min(360, Math.round(parsedKg * 4))} J
-                </div>
-              </div>
-              <div className="card-subtle">
-                <div className="muted" style={{ fontSize: 11 }}>
-                  Hipoglicemia (SG 10%)
-                </div>
-                <div className="mono" style={{ fontWeight: 700, fontSize: 14, marginTop: 2 }}>
-                  {formatPt(parsedKg * 2)} mL IV (2 mL/kg)
-                </div>
-              </div>
-            </div>
-          </div>
+          )}
         </div>
       )}
 
@@ -646,6 +652,8 @@ export function ClinicalPocketScreen() {
           <a href="https://www.sbp.com.br/especiais/reanimacao/" target="_blank" rel="noreferrer">SBP · Reanimação neonatal</a>
           <a href="https://www.sbp.com.br/fileadmin/user_upload/sbp/2025/maio/15/24896e-DC_-Abordag_Febre_Aguda_em_Pediatria_e_Reflexoes_DIGITAL.pdf" target="_blank" rel="noreferrer">SBP · Abordagem da febre aguda</a>
           <a href="https://www.gov.br/saude/pt-br/centrais-de-conteudo/publicacoes/svsa/doencas-diarreicas-agudas/manejo-do-paciente-com-diarreia-avaliacao-do-estado-de-hidratacao-do-paciente-arquivo-com-marcas-de-corte" target="_blank" rel="noreferrer">Ministério da Saúde · Manejo da diarreia</a>
+          <a href="https://www.sbp.com.br/fileadmin/user_upload/22207d-GPA_-_Parasitoses_intestinais_-_diagnostico_e_tratamento.pdf" target="_blank" rel="noreferrer">SBP · Parasitoses intestinais</a>
+          <a href="https://www.sbp.com.br/fileadmin/user_upload/22626c-DC_-_Infeccoes_Fungicas_Superficiais.pdf" target="_blank" rel="noreferrer">SBP · Infecções fúngicas superficiais</a>
         </div>
       </details>
     </section>
