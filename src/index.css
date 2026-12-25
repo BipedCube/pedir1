@@ -126,11 +126,11 @@ button {
   bottom: 0;
   z-index: 40;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   background-color: var(--surface);
   border-top: 1px solid var(--border);
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-  gap: 4px;
+  padding: 5px 4px calc(6px + env(safe-area-inset-bottom));
+  gap: 2px;
 }
 
 .mobile-nav-btn {
@@ -138,13 +138,14 @@ button {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 6px 4px;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 2px;
   border: none;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--ink-muted);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 500;
   position: relative;
   transition: background-color 140ms ease, color 140ms ease;
@@ -158,15 +159,15 @@ button {
 
 .mobile-nav-dot {
   position: absolute;
-  top: 4px;
-  right: calc(50% - 16px);
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
+  top: 2px;
+  right: calc(50% - 15px);
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
   border-radius: var(--radius-pill);
   background-color: var(--brand);
   color: var(--brand-fg);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
@@ -926,4 +927,250 @@ button {
   background-color: var(--surface-subtle);
   font-family: var(--font-mono);
   font-size: 11px;
+}
+
+/* ==================== CLINICAL POCKET & SCHEDULE ==================== */
+
+.pills-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.pills-row::-webkit-scrollbar {
+  display: none;
+}
+
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 7px 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.pill-btn:hover {
+  background-color: var(--surface-subtle);
+  color: var(--ink);
+}
+
+.pill-btn[data-active='true'] {
+  background-color: var(--brand);
+  border-color: var(--brand);
+  color: var(--brand-fg);
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+@media (min-width: 720px) {
+  .grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.seg-btn {
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-secondary);
+  padding: 6px 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.seg-btn[data-active='true'] {
+  background-color: var(--surface);
+  color: var(--brand-link);
+  box-shadow: var(--shadow-sm);
+}
+
+.clinical-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background-color: var(--warn-soft);
+  color: var(--warn);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.clinical-alert-danger {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 13px;
+  border-radius: var(--radius-md);
+  background-color: var(--danger-soft);
+  color: var(--danger);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.clinical-alert-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 13px;
+  border-radius: var(--radius-md);
+  background-color: var(--warn-soft);
+  color: var(--warn);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.clinical-alert-ok {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 13px;
+  border-radius: var(--radius-md);
+  background-color: var(--brand-soft);
+  color: var(--brand-link);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.dose-pill {
+  flex-shrink: 0;
+  padding: 7px 12px;
+  border-radius: var(--radius-md);
+  background-color: var(--brand-soft);
+  color: var(--brand-link);
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.pals-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 600px) {
+  .pals-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.score-options-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.score-opt-btn {
+  padding: 7px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface);
+  color: var(--ink-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.score-opt-btn:hover {
+  background-color: var(--surface-subtle);
+  color: var(--ink);
+}
+
+.score-opt-btn[data-active='true'] {
+  background-color: var(--brand);
+  border-color: var(--brand);
+  color: var(--brand-fg);
+  font-weight: 600;
+}
+
+.weekday-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.weekday-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--ink-secondary);
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.weekday-pill:hover {
+  background-color: var(--surface-subtle);
+}
+
+.weekday-pill[data-active='true'] {
+  background-color: var(--brand);
+  border-color: var(--brand);
+  color: var(--brand-fg);
+}
+
+.schedule-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 11px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  transition: background-color 120ms ease;
+}
+
+.schedule-row[data-done='true'] {
+  background-color: var(--surface-subtle);
+}
+
+.schedule-check {
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  border: 2px solid var(--border-strong);
+  background-color: var(--surface);
+  color: var(--brand-fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.schedule-check[data-done='true'] {
+  background-color: var(--brand);
+  border-color: var(--brand);
 }

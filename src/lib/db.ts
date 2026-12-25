@@ -8,6 +8,7 @@ import type {
   PetProfile,
   RatingChoice,
   ReviewLogEntry,
+  ScheduleState,
   StudyCard,
   StudySummaryDoc,
 } from '../types';
@@ -19,6 +20,7 @@ import {
 } from './fsrsEngine';
 import {
   buildInitialPet,
+  buildInitialSchedule,
   buildInitialSettings,
   buildSeedCards,
   buildSeedSummaries,
@@ -30,6 +32,7 @@ export class PediR1Database extends Dexie {
   summaries!: Table<StudySummaryDoc, string>;
   pet!: Table<PetProfile, string>;
   settings!: Table<AppSettings, string>;
+  schedule!: Table<ScheduleState, string>;
 
   constructor(name = 'PediR1DB_v1') {
     super(name);
@@ -39,6 +42,14 @@ export class PediR1Database extends Dexie {
       summaries: 'id, deck, updatedAt',
       pet: 'id',
       settings: 'id',
+    });
+    this.version(2).stores({
+      cards: 'id, deck, createdAt, updatedAt',
+      reviewLogs: 'id, cardId, deck, reviewedAt',
+      summaries: 'id, deck, updatedAt',
+      pet: 'id',
+      settings: 'id',
+      schedule: 'id',
     });
   }
 }
@@ -56,19 +67,27 @@ export async function ensureDatabaseSeeded(
   database: PediR1Database = db,
   now: Date = new Date()
 ): Promise<void> {
-  const existingSettings = await database.settings.get('singleton');
-  if (existingSettings) return;
+  const [existingSettings, existingSchedule] = await Promise.all([
+    database.settings.get('singleton'),
+    database.schedule.get('singleton'),
+  ]);
+  if (existingSettings && existingSchedule) return;
 
   await database.transaction(
     'rw',
-    [database.cards, database.summaries, database.pet, database.settings],
+    [database.cards, database.summaries, database.pet, database.settings, database.schedule],
     async () => {
-      const check = await database.settings.get('singleton');
-      if (check) return;
-      await database.cards.bulkPut(buildSeedCards(now));
-      await database.summaries.bulkPut(buildSeedSummaries(now));
-      await database.pet.put(buildInitialPet(now));
-      await database.settings.put(buildInitialSettings());
+      const checkSettings = await database.settings.get('singleton');
+      if (!checkSettings) {
+        await database.cards.bulkPut(buildSeedCards(now));
+        await database.summaries.bulkPut(buildSeedSummaries(now));
+        await database.pet.put(buildInitialPet(now));
+        await database.settings.put(buildInitialSettings());
+      }
+      const checkSchedule = await database.schedule.get('singleton');
+      if (!checkSchedule) {
+        await database.schedule.put(buildInitialSchedule(now));
+      }
     }
   );
 }
@@ -79,14 +98,16 @@ export async function loadAllData(database: PediR1Database = db): Promise<{
   summaries: StudySummaryDoc[];
   pet: PetProfile;
   settings: AppSettings;
+  schedule: ScheduleState;
 }> {
   await ensureDatabaseSeeded(database);
-  const [rawCards, reviewLogs, summaries, petRow, settingsRow] = await Promise.all([
+  const [rawCards, reviewLogs, summaries, petRow, settingsRow, scheduleRow] = await Promise.all([
     database.cards.toArray(),
     database.reviewLogs.orderBy('reviewedAt').toArray(),
     database.summaries.orderBy('updatedAt').reverse().toArray(),
     database.pet.get('singleton'),
     database.settings.get('singleton'),
+    database.schedule.get('singleton'),
   ]);
 
   const cards = rawCards.map((c) => ({ ...c, fsrs: normalizeFsrsCard(c.fsrs) }));
@@ -96,6 +117,7 @@ export async function loadAllData(database: PediR1Database = db): Promise<{
     summaries,
     pet: petRow ?? buildInitialPet(),
     settings: settingsRow ?? buildInitialSettings(),
+    schedule: scheduleRow ?? buildInitialSchedule(),
   };
 }
 
@@ -290,6 +312,49 @@ export async function saveSummaryDocument(
   });
 }
 
+export async function saveScheduleState(
+  next: ScheduleState,
+  database: PediR1Database = db
+): Promise<ScheduleState> {
+  const stamped: ScheduleState = { ...next, id: 'singleton', updatedAt: Date.now() };
+  await database.schedule.put(stamped);
+  return stamped;
+}
+
+export async function toggleScheduleBlock(
+  blockId: string,
+  database: PediR1Database = db,
+  now: Date = new Date()
+): Promise<{ schedule: ScheduleState; gainedXp: number }> {
+  return database.transaction('rw', [database.schedule, database.pet], async () => {
+    const current = (await database.schedule.get('singleton')) ?? buildInitialSchedule(now);
+    let becameDone = false;
+    const blocks = current.blocks.map((b) => {
+      if (b.id !== blockId) return b;
+      becameDone = !b.done;
+      return { ...b, done: !b.done };
+    });
+    const nextSchedule: ScheduleState = {
+      ...current,
+      blocks,
+      updatedAt: now.getTime(),
+    };
+    await database.schedule.put(nextSchedule);
+
+    let gainedXp = 0;
+    if (becameDone) {
+      gainedXp = 15;
+      const pet = (await database.pet.get('singleton')) ?? buildInitialPet(now);
+      await database.pet.put({
+        ...pet,
+        xp: pet.xp + gainedXp,
+        lastUpdatedAt: now.getTime(),
+      });
+    }
+    return { schedule: nextSchedule, gainedXp };
+  });
+}
+
 export async function exportFullBackup(database: PediR1Database = db): Promise<ExportBundleV1> {
   const data = await loadAllData(database);
   return {
@@ -317,7 +382,14 @@ export async function importFullBackup(
 
   await database.transaction(
     'rw',
-    [database.cards, database.reviewLogs, database.summaries, database.pet, database.settings],
+    [
+      database.cards,
+      database.reviewLogs,
+      database.summaries,
+      database.pet,
+      database.settings,
+      database.schedule,
+    ],
     async () => {
       await database.cards.clear();
       await database.reviewLogs.clear();
@@ -328,6 +400,13 @@ export async function importFullBackup(
       if (parsed.pet) await database.pet.put({ ...buildInitialPet(), ...parsed.pet, id: 'singleton' });
       if (parsed.settings) {
         await database.settings.put({ ...buildInitialSettings(), ...parsed.settings, id: 'singleton' });
+      }
+      if (parsed.schedule && Array.isArray(parsed.schedule.blocks)) {
+        await database.schedule.put({
+          ...buildInitialSchedule(),
+          ...parsed.schedule,
+          id: 'singleton',
+        });
       }
     }
   );

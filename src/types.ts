@@ -99,6 +99,51 @@ export interface CardDraft {
   tip?: string;
 }
 
+export type WeekdayKey = 'seg' | 'ter' | 'qua' | 'qui' | 'sex' | 'sab' | 'dom';
+
+export const WEEKDAYS: { key: WeekdayKey; short: string; label: string }[] = [
+  { key: 'seg', short: 'Seg', label: 'Segunda-feira' },
+  { key: 'ter', short: 'Ter', label: 'Terça-feira' },
+  { key: 'qua', short: 'Qua', label: 'Quarta-feira' },
+  { key: 'qui', short: 'Qui', label: 'Quinta-feira' },
+  { key: 'sex', short: 'Sex', label: 'Sexta-feira' },
+  { key: 'sab', short: 'Sáb', label: 'Sábado' },
+  { key: 'dom', short: 'Dom', label: 'Domingo' },
+];
+
+export type ScheduleCategory =
+  | 'Revisão FSRS'
+  | 'Questões'
+  | 'Plantão / Residência'
+  | 'Resumo / Leitura'
+  | 'Descanso';
+
+export const SCHEDULE_CATEGORIES: ScheduleCategory[] = [
+  'Revisão FSRS',
+  'Questões',
+  'Plantão / Residência',
+  'Resumo / Leitura',
+  'Descanso',
+];
+
+export type DayMode = 'study' | 'shift' | 'off';
+
+export interface ScheduleBlock {
+  id: string;
+  day: WeekdayKey;
+  title: string;
+  category: ScheduleCategory;
+  duration: string;
+  done: boolean;
+}
+
+export interface ScheduleState {
+  id: 'singleton';
+  dayModes: Record<WeekdayKey, DayMode>;
+  blocks: ScheduleBlock[];
+  updatedAt: number;
+}
+
 export interface ExportBundleV1 {
   version: 1;
   exportedAt: string;
@@ -107,4 +152,5 @@ export interface ExportBundleV1 {
   summaries: StudySummaryDoc[];
   pet: PetProfile;
   settings: AppSettings;
+  schedule?: ScheduleState;
 }

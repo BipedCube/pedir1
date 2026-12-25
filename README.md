@@ -35,11 +35,12 @@ O arquivo [`standalone/pedir1_app.html`](standalone/pedir1_app.html) contém uma
 ## Estrutura do projeto
 
 - `src/lib/fsrsEngine.ts` — motor real de repetição espaçada FSRS (`ts-fsrs`) e estatísticas reais
-- `src/lib/db.ts` — persistência IndexedDB (`dexie`), desfazer atômico e backup/restauração JSON
+- `src/lib/db.ts` — persistência IndexedDB (`dexie` v2), cronograma semanal, desfazer atômico e backup/restauração JSON
+- `src/lib/clinicalData.ts` — calculadora pediátrica (doses com seletor de concentração, Holliday-Segar com trava neonatal, 5 escores clínicos e calendário PNI 2026)
 - `src/lib/parsers.ts` — importação Anki/CSV/Quizlet e extração estruturada de notas
-- `src/lib/seedData.ts` — cards iniciais verificados (PNI 2026 / SBP / SUS / RLM)
-- `src/components/` — telas **Hoje**, **Adicionar**, **Biblioteca** e **Companheiro**
-- `standalone/pedir1_app.html` — versão autossuficiente em arquivo único
+- `src/lib/seedData.ts` — cards iniciais verificados (PNI 2026 / SBP / SUS / RLM) e rotina semanal inicial
+- `src/components/` — 6 telas: **Hoje**, **Plantão Clínico**, **Cronograma**, **Adicionar**, **Biblioteca** e **Companheiro**
+- `standalone/pedir1_app.html` — versão simplificada em arquivo único para visualização rápida offline
 
 ## Desenvolvimento local
 

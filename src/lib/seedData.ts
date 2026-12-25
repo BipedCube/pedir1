@@ -1,4 +1,10 @@
-import type { PetProfile, StudyCard, StudySummaryDoc, AppSettings } from '../types';
+import type {
+  AppSettings,
+  PetProfile,
+  ScheduleState,
+  StudyCard,
+  StudySummaryDoc,
+} from '../types';
 import { createNewFsrsCard } from './fsrsEngine';
 
 export function buildSeedCards(now: Date = new Date()): StudyCard[] {
@@ -187,5 +193,127 @@ export function buildInitialSettings(): AppSettings {
     ratingButtonsMode: 'two',
     theme: 'light',
     lastGoalBonusDate: null,
+  };
+}
+
+export function buildInitialSchedule(now: Date = new Date()): ScheduleState {
+  return {
+    id: 'singleton',
+    dayModes: {
+      seg: 'study',
+      ter: 'shift',
+      qua: 'study',
+      qui: 'study',
+      sex: 'shift',
+      sab: 'study',
+      dom: 'off',
+    },
+    blocks: [
+      {
+        id: 'sch_seg_1',
+        day: 'seg',
+        title: 'Revisar fila FSRS (Pediatria + SUS)',
+        category: 'Revisão FSRS',
+        duration: '20 min',
+        done: false,
+      },
+      {
+        id: 'sch_seg_2',
+        day: 'seg',
+        title: '15 questões de Pediatria + criar cards dos erros',
+        category: 'Questões',
+        duration: '45 min',
+        done: false,
+      },
+      {
+        id: 'sch_ter_1',
+        day: 'ter',
+        title: 'Plantão / Ambulatório de Pediatria',
+        category: 'Plantão / Residência',
+        duration: '12h',
+        done: false,
+      },
+      {
+        id: 'sch_ter_2',
+        day: 'ter',
+        title: 'Revisão leve FSRS no intervalo do plantão',
+        category: 'Revisão FSRS',
+        duration: '15 min',
+        done: false,
+      },
+      {
+        id: 'sch_qua_1',
+        day: 'qua',
+        title: 'Revisar fila FSRS do dia',
+        category: 'Revisão FSRS',
+        duration: '20 min',
+        done: false,
+      },
+      {
+        id: 'sch_qua_2',
+        day: 'qua',
+        title: 'Bloco SUS & Legislação (Leis 8.080 / 8.142)',
+        category: 'Questões',
+        duration: '40 min',
+        done: false,
+      },
+      {
+        id: 'sch_qui_1',
+        day: 'qui',
+        title: 'Revisar fila FSRS + anotar caso da enfermaria',
+        category: 'Revisão FSRS',
+        duration: '25 min',
+        done: false,
+      },
+      {
+        id: 'sch_qui_2',
+        day: 'qui',
+        title: 'Português / RLM — 10 questões de prova',
+        category: 'Questões',
+        duration: '35 min',
+        done: false,
+      },
+      {
+        id: 'sch_sex_1',
+        day: 'sex',
+        title: 'Plantão / Pronto-Socorro Pediátrico',
+        category: 'Plantão / Residência',
+        duration: '12h',
+        done: false,
+      },
+      {
+        id: 'sch_sex_2',
+        day: 'sex',
+        title: 'Revisão rápida FSRS (modo leve)',
+        category: 'Revisão FSRS',
+        duration: '15 min',
+        done: false,
+      },
+      {
+        id: 'sch_sab_1',
+        day: 'sab',
+        title: 'Simulado curto (30 questões mistas) + caderno de erros',
+        category: 'Questões',
+        duration: '60 min',
+        done: false,
+      },
+      {
+        id: 'sch_sab_2',
+        day: 'sab',
+        title: 'Organizar resumos da semana na Biblioteca',
+        category: 'Resumo / Leitura',
+        duration: '25 min',
+        done: false,
+      },
+      {
+        id: 'sch_dom_1',
+        day: 'dom',
+        title: 'Só fila FSRS (10–15 min) e descanso merecido',
+        category: 'Descanso',
+        duration: '15 min',
+        done: false,
+      },
+    ],
+    updatedAt: now.getTime(),
   };
 }

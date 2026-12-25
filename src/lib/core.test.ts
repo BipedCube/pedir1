@@ -15,8 +15,15 @@ import {
   loadAllData,
   PediR1Database,
   recordCardReview,
+  toggleScheduleBlock,
   undoCardReview,
 } from './db';
+import {
+  CLINICAL_SCORES,
+  PNI_2026_MILESTONES,
+  computeHydration,
+  computePediatricDoses,
+} from './clinicalData';
 
 describe('FSRS scheduling engine', () => {
   it('schedules future due dates on Good/Easy and brings cards back when due date passes', () => {
@@ -169,5 +176,65 @@ describe('IndexedDB persistence, review + undo, and JSON backup', () => {
 
     await testDb.delete();
     await restoredDb.delete();
+  });
+
+  it('persists weekly schedule toggle with +15 XP and includes schedule in JSON backup', async () => {
+    const testDb = new PediR1Database(`PediR1ScheduleTest_${Date.now()}`);
+    const initial = await loadAllData(testDb);
+    expect(initial.schedule.blocks.length).toBeGreaterThan(5);
+    const firstBlockId = initial.schedule.blocks[0].id;
+
+    const toggled = await toggleScheduleBlock(firstBlockId, testDb);
+    expect(toggled.gainedXp).toBe(15);
+    expect(toggled.schedule.blocks[0].done).toBe(true);
+
+    const backupJson = JSON.stringify(await exportFullBackup(testDb));
+    const restoredDb = new PediR1Database(`PediR1ScheduleRestore_${Date.now()}`);
+    await importFullBackup(backupJson, restoredDb);
+    const restored = await loadAllData(restoredDb);
+    expect(restored.schedule.blocks[0].done).toBe(true);
+
+    await testDb.delete();
+    await restoredDb.delete();
+  });
+});
+
+describe('Clinical Pocket safety rules (PNI 2026 & SBP)', () => {
+  it('recalculates Amoxicillin volume dynamically for 250 mg/5 mL vs 400 mg/5 mL without concentration mismatch', () => {
+    // 16 kg child -> 50 mg/kg/day = 266.7 mg/dose (8/8h)
+    // At 250 mg/5 mL (50 mg/mL): 5.3 mL | At 400 mg/5 mL (80 mg/mL): 3.3 mL
+    const d250 = computePediatricDoses(16, '3-5a', { amox: '250', ibu: '100', pred: '3' });
+    const d400 = computePediatricDoses(16, '3-5a', { amox: '400', ibu: '100', pred: '3' });
+    const amox250 = d250.find((d) => d.id === 'amox')!;
+    const amox400 = d400.find((d) => d.id === 'amox')!;
+
+    expect(amox250.primaryDose).toContain('5,3 mL');
+    expect(amox400.primaryDose).toContain('3,3 mL');
+    expect(amox250.primaryDose).not.toBe(amox400.primaryDose);
+  });
+
+  it('blocks Holliday-Segar in newborns (0–28d) and computes exact 100/50/20 for older children', () => {
+    const rn = computeHydration(3.2, 'rn');
+    expect(rn.applicable).toBe(false);
+    expect(rn.neonatalWarning).toContain('NÃO deve ser aplicado');
+
+    const child = computeHydration(14, '3-5a');
+    expect(child.applicable).toBe(true);
+    expect(child.dailyMl).toBe(1200);
+    expect(child.hourlyMl).toBe(50);
+  });
+
+  it('never uses Apgar to diagnose asphyxia and reflects 2026 PNI updates', () => {
+    const apgar = CLINICAL_SCORES.find((s) => s.id === 'apgar')!;
+    const low = apgar.interpret(3);
+    expect(low.title.toLowerCase()).not.toContain('asfixia');
+    expect(low.conduct).toContain('Reanimação Neonatal (SBP)');
+
+    const allPniText = PNI_2026_MILESTONES.map((m) => `${m.age} ${m.vaccines.join(' ')} ${m.highlight ?? ''}`).join('\n');
+    expect(allPniText).toContain('11m29d');
+    expect(allPniText).toContain('23m29d');
+    expect(allPniText).toContain('Meningocócica C — 2ª dose');
+    expect(allPniText).toContain('Meningocócica ACWY');
+    expect(allPniText).toContain('Pneumocócica 20');
   });
 });

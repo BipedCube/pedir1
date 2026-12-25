@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  CalendarDays,
   CheckCircle2,
   Download,
   Heart,
@@ -7,6 +8,7 @@ import {
   Library,
   Moon,
   PlusCircle,
+  Stethoscope,
   Sun,
 } from 'lucide-react';
 import type {
@@ -17,6 +19,7 @@ import type {
   PetProfile,
   RatingChoice,
   ReviewLogEntry,
+  ScheduleState,
   StudyCard,
   StudySummaryDoc,
 } from './types';
@@ -27,17 +30,21 @@ import {
   importFullBackup,
   loadAllData,
   recordCardReview,
+  saveScheduleState,
   saveSummaryDocument,
+  toggleScheduleBlock,
   undoCardReview,
   type ReviewUndoSnapshot,
 } from './lib/db';
 import { formatRelativeDue, isCardDue, toLocalDateKey } from './lib/fsrsEngine';
 import { TodayScreen } from './components/TodayScreen';
+import { ClinicalPocketScreen } from './components/ClinicalPocketScreen';
+import { ScheduleScreen } from './components/ScheduleScreen';
 import { AddScreen } from './components/AddScreen';
 import { LibraryScreen } from './components/LibraryScreen';
 import { PetScreen } from './components/PetScreen';
 
-type TabId = 'today' | 'add' | 'library' | 'pet';
+type TabId = 'today' | 'clinical' | 'schedule' | 'add' | 'library' | 'pet';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -50,6 +57,7 @@ interface AppDataState {
   summaries: StudySummaryDoc[];
   pet: PetProfile;
   settings: AppSettings;
+  schedule: ScheduleState;
 }
 
 export default function App() {
@@ -103,17 +111,15 @@ export default function App() {
     };
   }, []);
 
-  // Apply light/dark theme to root document and theme-color meta tag
   useEffect(() => {
     if (!data) return;
     document.documentElement.setAttribute('data-theme', data.settings.theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', data.settings.theme === 'dark' ? '#0b1310' : '#127A52');
+      meta.setAttribute('content', data.settings.theme === 'dark' ? '#0b1310' : '#117A50');
     }
   }, [data]);
 
-  // Real browser online/offline listeners (never simulated)
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
     const onOffline = () => setIsOnline(false);
@@ -125,7 +131,6 @@ export default function App() {
     };
   }, []);
 
-  // Real PWA install prompt capture when browser supports installation
   useEffect(() => {
     const handler = (event: Event) => {
       event.preventDefault();
@@ -216,6 +221,19 @@ export default function App() {
     setData((prev) => (prev ? { ...prev, settings: nextSettings } : prev));
   };
 
+  const handleSaveSchedule = async (nextSchedule: ScheduleState) => {
+    const saved = await saveScheduleState(nextSchedule);
+    setData((prev) => (prev ? { ...prev, schedule: saved } : prev));
+  };
+
+  const handleToggleScheduleBlock = async (blockId: string) => {
+    const { gainedXp } = await toggleScheduleBlock(blockId);
+    await refreshData();
+    if (gainedXp > 0) {
+      showToast(`Bloco concluído! +${gainedXp} XP para o companheiro.`);
+    }
+  };
+
   const handleSaveCards = async (drafts: CardDraft[], source: CardSource) => {
     const created = await addCardsFromDrafts(drafts, source);
     await refreshData();
@@ -254,11 +272,11 @@ export default function App() {
   const handleRescheduleNow = async (cardId: string) => {
     const existing = await db.cards.get(cardId);
     if (!existing) return;
-    const now = new Date();
+    const ts = new Date();
     await db.cards.put({
       ...existing,
-      updatedAt: now.getTime(),
-      fsrs: { ...existing.fsrs, due: now },
+      updatedAt: ts.getTime(),
+      fsrs: { ...existing.fsrs, due: ts },
     });
     await refreshData();
     showToast('Card reagendado para a fila de Hoje.');
@@ -300,7 +318,7 @@ export default function App() {
     a.click();
     document.body.removeChild(a);
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast('Backup JSON exportado com agendamentos FSRS.');
+    showToast('Backup JSON exportado com datas FSRS e cronograma.');
   };
 
   const handleImportBackup = async (jsonText: string) => {
@@ -336,15 +354,25 @@ export default function App() {
   const navItems: {
     id: TabId;
     label: string;
+    mobileLabel: string;
     icon: typeof Layers;
     badge?: number;
   }[] = [
-    { id: 'today', label: 'Hoje', icon: Layers, badge: dueCount > 0 ? dueCount : undefined },
-    { id: 'add', label: 'Adicionar', icon: PlusCircle },
-    { id: 'library', label: 'Biblioteca', icon: Library },
+    {
+      id: 'today',
+      label: 'Hoje',
+      mobileLabel: 'Hoje',
+      icon: Layers,
+      badge: dueCount > 0 ? dueCount : undefined,
+    },
+    { id: 'clinical', label: 'Plantão Clínico', mobileLabel: 'Plantão', icon: Stethoscope },
+    { id: 'schedule', label: 'Cronograma', mobileLabel: 'Agenda', icon: CalendarDays },
+    { id: 'add', label: 'Adicionar', mobileLabel: 'Novo', icon: PlusCircle },
+    { id: 'library', label: 'Biblioteca', mobileLabel: 'Cards', icon: Library },
     {
       id: 'pet',
       label: 'Companheiro',
+      mobileLabel: 'Pet',
       icon: Heart,
       badge: pantryCount > 0 ? pantryCount : undefined,
     },
@@ -488,6 +516,17 @@ export default function App() {
           />
         )}
 
+        {activeTab === 'clinical' && <ClinicalPocketScreen />}
+
+        {activeTab === 'schedule' && (
+          <ScheduleScreen
+            schedule={data.schedule}
+            onSaveSchedule={handleSaveSchedule}
+            onToggleBlock={handleToggleScheduleBlock}
+            onGoStudy={() => setActiveTab('today')}
+          />
+        )}
+
         {activeTab === 'add' && (
           <AddScreen
             key={prefillNonce}
@@ -536,8 +575,8 @@ export default function App() {
               data-active={active}
               onClick={() => setActiveTab(item.id)}
             >
-              <Icon size={19} />
-              <span>{item.label}</span>
+              <Icon size={18} />
+              <span>{item.mobileLabel}</span>
               {item.badge !== undefined && <span className="mobile-nav-dot">{item.badge}</span>}
             </button>
           );
