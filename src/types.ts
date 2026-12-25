@@ -89,6 +89,7 @@ export interface AppSettings {
   ratingButtonsMode: 'two' | 'four';
   theme: 'light' | 'dark';
   lastGoalBonusDate: string | null; // YYYY-MM-DD local date
+  lastBackupAt?: number | null;
 }
 
 export interface CardDraft {

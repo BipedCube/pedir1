@@ -89,8 +89,10 @@ export function PetScreen({ pet, onUpdatePet, onGoStudy }: PetScreenProps) {
     window.setTimeout(() => setFloatText(null), 1100);
   };
 
+  const isPetFull = pet.energy >= 100 && pet.mood >= 100;
+
   const handleFeed = async (item: (typeof PANTRY)[number]) => {
-    if (pet[item.key] <= 0) return;
+    if (pet[item.key] <= 0 || isPetFull) return;
     await onUpdatePet({
       ...pet,
       [item.key]: pet[item.key] - 1,
@@ -99,7 +101,9 @@ export function PetScreen({ pet, onUpdatePet, onGoStudy }: PetScreenProps) {
       lastSpeech: item.speech,
       lastUpdatedAt: Date.now(),
     });
-    triggerBounce(`+${Math.min(100 - pet.energy, item.energy)}% Energia`);
+    const gainedEnergy = Math.min(100 - pet.energy, item.energy);
+    const gainedMood = Math.min(100 - pet.mood, item.mood);
+    triggerBounce(gainedEnergy > 0 ? `+${gainedEnergy}% Energia` : `+${gainedMood}% Humor`);
   };
 
   const handleCuddle = async () => {
@@ -301,13 +305,16 @@ export function PetScreen({ pet, onUpdatePet, onGoStudy }: PetScreenProps) {
             <div>
               <h2 className="card-title">Despensa de Estudos</h2>
               <p className="muted" style={{ margin: '2px 0 0', fontSize: 12 }}>
-                Alimente seu companheiro com o que ganhou estudando
+                {isPetFull
+                  ? `${pet.name} já está com 100% de energia e humor — guarde seus itens para depois.`
+                  : 'Alimente seu companheiro com o que ganhou estudando'}
               </p>
             </div>
 
             <div className="stack-sm">
               {PANTRY.map((item) => {
                 const count = pet[item.key];
+                const disabled = count <= 0 || isPetFull;
                 return (
                   <div key={item.key} className="card-subtle row-between">
                     <div className="stack-sm" style={{ gap: 2 }}>
@@ -323,11 +330,11 @@ export function PetScreen({ pet, onUpdatePet, onGoStudy }: PetScreenProps) {
                     </div>
                     <button
                       type="button"
-                      disabled={count <= 0}
-                      className={`btn btn-sm ${count > 0 ? 'btn-primary' : 'btn-secondary'}`}
+                      disabled={disabled}
+                      className={`btn btn-sm ${!disabled ? 'btn-primary' : 'btn-secondary'}`}
                       onClick={() => void handleFeed(item)}
                     >
-                      Alimentar
+                      {isPetFull ? 'Satisfeito' : 'Alimentar'}
                     </button>
                   </div>
                 );

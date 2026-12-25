@@ -17,6 +17,7 @@ import { exportCardsToAnkiTxt, exportCardsToCsv } from '../lib/parsers';
 interface LibraryScreenProps {
   cards: StudyCard[];
   summaries: StudySummaryDoc[];
+  lastBackupAt?: number | null;
   onUpdateCard: (card: StudyCard) => Promise<void>;
   onDeleteCard: (cardId: string) => Promise<void>;
   onRescheduleNow: (cardId: string) => Promise<void>;
@@ -42,6 +43,7 @@ function downloadText(filename: string, content: string, mime: string) {
 export function LibraryScreen({
   cards,
   summaries,
+  lastBackupAt,
   onUpdateCard,
   onDeleteCard,
   onRescheduleNow,
@@ -510,8 +512,15 @@ export function LibraryScreen({
         <div>
           <h2 className="card-title">Exportar &amp; Backup (Celular ↔ Computador)</h2>
           <p className="muted" style={{ margin: '2px 0 0', fontSize: 12 }}>
-            Seus dados ficam salvos offline neste aparelho. Exporte para o Anki ou leve seu backup completo (.json) com datas FSRS.
+            Seus dados ficam salvos offline neste aparelho. Exporte para o Anki (.txt/CSV são parciais) ou salve o backup completo (.json) com datas FSRS.
           </p>
+          <div style={{ marginTop: 6 }}>
+            <span className={`badge ${lastBackupAt ? 'badge-brand' : 'badge-warn'}`}>
+              {lastBackupAt
+                ? `Último backup .json: ${new Date(lastBackupAt).toLocaleDateString('pt-BR')}`
+                : 'Nenhum backup .json salvo ainda — recomendado no iPhone'}
+            </span>
+          </div>
         </div>
 
         <div className="row-gap">

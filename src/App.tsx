@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { registerSW } from 'virtual:pwa-register';
 import {
   CalendarDays,
   CheckCircle2,
@@ -8,6 +9,7 @@ import {
   Library,
   Moon,
   PlusCircle,
+  RefreshCw,
   Stethoscope,
   Sun,
 } from 'lucide-react';
@@ -77,9 +79,24 @@ export default function App() {
     typeof navigator === 'undefined' ? true : navigator.onLine
   );
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [pwaUpdateReady, setPwaUpdateReady] = useState(false);
+  const updateSwRef = useRef<((reloadPage?: boolean) => Promise<void>) | null>(null);
   const [now, setNow] = useState<Date>(() => new Date());
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    try {
+      const updateSW = registerSW({
+        onNeedRefresh() {
+          setPwaUpdateReady(true);
+        },
+      });
+      updateSwRef.current = updateSW;
+    } catch {
+      // Non-SW environments (e.g. unit test / preview)
+    }
+  }, []);
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -354,13 +371,19 @@ export default function App() {
   };
 
   const handleExportBackup = async () => {
+    const exportedNow = Date.now();
+    if (data) {
+      const nextSettings: AppSettings = { ...data.settings, lastBackupAt: exportedNow };
+      await db.settings.put(nextSettings);
+      setData((prev) => (prev ? { ...prev, settings: nextSettings } : prev));
+    }
     const bundle = await exportFullBackup();
     const json = JSON.stringify(bundle, null, 2);
     const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `pedir1-backup-${toLocalDateKey(new Date())}.json`;
+    a.download = `pedir1-backup-${toLocalDateKey(new Date(exportedNow))}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -558,6 +581,33 @@ export default function App() {
 
       {/* Main Content */}
       <main className="main-wrap">
+        {pwaUpdateReady && (
+          <div className="clinical-alert-ok row-between" role="status" style={{ marginBottom: 14 }}>
+            <div className="row-gap" style={{ gap: 8 }}>
+              <RefreshCw size={15} style={{ flexShrink: 0 }} />
+              <span>
+                <strong>Nova versão do PediR1 disponível.</strong> Atualize quando terminar o que está fazendo.
+              </span>
+            </div>
+            <div className="row-gap">
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => void updateSwRef.current?.(true)}
+              >
+                Atualizar agora
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setPwaUpdateReady(false)}
+              >
+                Depois
+              </button>
+            </div>
+          </div>
+        )}
+
         {activeTab === 'today' && (
           <TodayScreen
             cards={data.cards}
@@ -609,6 +659,7 @@ export default function App() {
           <LibraryScreen
             cards={data.cards}
             summaries={data.summaries}
+            lastBackupAt={data.settings.lastBackupAt}
             onUpdateCard={handleUpdateCard}
             onDeleteCard={handleDeleteCard}
             onRescheduleNow={handleRescheduleNow}

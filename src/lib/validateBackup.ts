@@ -81,6 +81,7 @@ export function validateBackup(text: string): ExportBundleV1 {
       settings.dailyGoal <= 0 ||
       !['light', 'dark'].includes(settings.theme) ||
       !['two', 'four'].includes(settings.ratingButtonsMode) ||
+      (settings.lastBackupAt != null && !validTime(settings.lastBackupAt)) ||
       !validText(pet.name) ||
       typeof pet.lastSpeech !== 'string' ||
       !pet.equipped ||
