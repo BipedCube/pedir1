@@ -51,7 +51,7 @@ const PANTRY: {
   },
   {
     key: 'coffees',
-    name: 'Cafézinho de Plantão',
+    name: 'Cafezinho de Plantão',
     how: 'Ganho ao bater a meta diária',
     effect: '+18% Energia • +25% Humor',
     energy: 18,
@@ -99,7 +99,7 @@ export function PetScreen({ pet, onUpdatePet, onGoStudy }: PetScreenProps) {
       lastSpeech: item.speech,
       lastUpdatedAt: Date.now(),
     });
-    triggerBounce(`+${item.energy}% Energia`);
+    triggerBounce(`+${Math.min(100 - pet.energy, item.energy)}% Energia`);
   };
 
   const handleCuddle = async () => {

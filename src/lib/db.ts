@@ -1,3 +1,5 @@
+import { dateOfDay, reviewPlan, rollSchedule, weekday } from './studyPlan';
+import { validateBackup } from './validateBackup';
 import Dexie, { type Table } from 'dexie';
 import type {
   AppSettings,
@@ -24,6 +26,7 @@ import {
   buildInitialSettings,
   buildSeedCards,
   buildSeedSummaries,
+  refreshSeedText,
 } from './seedData';
 
 export class PediR1Database extends Dexie {
@@ -59,8 +62,10 @@ export const db = new PediR1Database();
 export interface ReviewUndoSnapshot {
   cardBefore: StudyCard;
   logId: string;
-  petBefore: PetProfile;
-  settingsBefore: AppSettings;
+  gainedXp: number;
+  gainedSnack: number;
+  bonusDate: string | null;
+  previousBonusDate: string | null;
 }
 
 export async function ensureDatabaseSeeded(
@@ -71,7 +76,8 @@ export async function ensureDatabaseSeeded(
     database.settings.get('singleton'),
     database.schedule.get('singleton'),
   ]);
-  if (existingSettings && existingSchedule) return;
+  const today = toLocalDateKey(now);
+  if (existingSettings && existingSchedule?.periodStart && existingSchedule.periodStart >= dateOfDay(today, 'seg')) return;
 
   await database.transaction(
     'rw',
@@ -85,14 +91,22 @@ export async function ensureDatabaseSeeded(
         await database.settings.put(buildInitialSettings());
       }
       const checkSchedule = await database.schedule.get('singleton');
-      if (!checkSchedule) {
-        await database.schedule.put(buildInitialSchedule(now));
+      if (checkSettings && !checkSchedule?.periodStart) {
+        const cards = await database.cards.where('id').anyOf([
+          'seed_pni_meningo_pneumo_2026', 'seed_sbp_reanimacao_neo', 'seed_ms_desidratacao_b',
+        ]).toArray();
+        const summaries = await database.summaries.where('id').equals('sum_pni_2026').toArray();
+        refreshSeedText(cards, summaries);
+        await database.cards.bulkPut(cards);
+        await database.summaries.bulkPut(summaries);
       }
+      const current = rollSchedule(checkSchedule ?? buildInitialSchedule(now), today);
+      if (current !== checkSchedule) await database.schedule.put(current);
     }
   );
 }
 
-export async function loadAllData(database: PediR1Database = db): Promise<{
+export async function loadAllData(database: PediR1Database = db, now = new Date()): Promise<{
   cards: StudyCard[];
   reviewLogs: ReviewLogEntry[];
   summaries: StudySummaryDoc[];
@@ -100,7 +114,7 @@ export async function loadAllData(database: PediR1Database = db): Promise<{
   settings: AppSettings;
   schedule: ScheduleState;
 }> {
-  await ensureDatabaseSeeded(database);
+  await ensureDatabaseSeeded(database, now);
   const [rawCards, reviewLogs, summaries, petRow, settingsRow, scheduleRow] = await Promise.all([
     database.cards.toArray(),
     database.reviewLogs.orderBy('reviewedAt').toArray(),
@@ -135,7 +149,7 @@ export async function recordCardReview(
 }> {
   return database.transaction(
     'rw',
-    [database.cards, database.reviewLogs, database.pet, database.settings],
+    [database.cards, database.reviewLogs, database.pet, database.settings, database.schedule],
     async () => {
       const existing = await database.cards.get(cardId);
       if (!existing) throw new Error(`Card não encontrado: ${cardId}`);
@@ -163,6 +177,7 @@ export async function recordCardReview(
         correct: rating !== 'again',
         reviewedAt: now.getTime(),
         stateBefore: cardBefore.fsrs.state,
+        dueBefore: cardBefore.fsrs.due.getTime(),
         nextDueAt,
       };
 
@@ -171,16 +186,21 @@ export async function recordCardReview(
 
       // Count today's reviews to see if daily goal bonus triggers (once per calendar day)
       const todayKey = toLocalDateKey(now);
-      const allLogs = await database.reviewLogs.toArray();
-      const reviewedTodayAfter =
-        allLogs.filter((l) => toLocalDateKey(l.reviewedAt) === todayKey).length + 1;
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const [logs, cards, schedule] = await Promise.all([
+        database.reviewLogs.where('reviewedAt').between(midnight.getTime(), now.getTime(), true, true).toArray(),
+        database.cards.toArray(),
+        database.schedule.get('singleton'),
+      ]);
+      const mode = (schedule ?? buildInitialSchedule(now)).dayModes[weekday(todayKey)];
+      const plan = reviewPlan(cards, [...logs, log], settingsBefore.dailyGoal, mode, now);
 
       let hitDailyGoalBonus = false;
       const updatedSettings: AppSettings = { ...settingsBefore };
       let gainedCoffee = 0;
 
       if (
-        reviewedTodayAfter >= settingsBefore.dailyGoal &&
+        plan.target > 0 && plan.completed >= plan.target &&
         settingsBefore.lastGoalBonusDate !== todayKey
       ) {
         hitDailyGoalBonus = true;
@@ -211,8 +231,10 @@ export async function recordCardReview(
         undo: {
           cardBefore,
           logId: log.id,
-          petBefore,
-          settingsBefore,
+          gainedXp,
+          gainedSnack,
+          bonusDate: hitDailyGoalBonus ? todayKey : null,
+          previousBonusDate: settingsBefore.lastGoalBonusDate,
         },
       };
     }
@@ -227,10 +249,25 @@ export async function undoCardReview(
     'rw',
     [database.cards, database.reviewLogs, database.pet, database.settings],
     async () => {
-      await database.cards.put(snapshot.cardBefore);
+      const [log, card, pet, settings] = await Promise.all([
+        database.reviewLogs.get(snapshot.logId), database.cards.get(snapshot.cardBefore.id),
+        database.pet.get('singleton'), database.settings.get('singleton'),
+      ]);
+      if (!log || !card || !pet || !settings ||
+          card.fsrs.last_review?.getTime() !== log.reviewedAt || card.fsrs.due.getTime() !== log.nextDueAt) {
+        throw new Error('A revisão mudou em outra sessão. Atualizei a fila.');
+      }
+      // Restore just the review. Keep later edits, schedule XP, meals and preferences.
+      await database.cards.put({ ...card, fsrs: snapshot.cardBefore.fsrs });
       await database.reviewLogs.delete(snapshot.logId);
-      await database.pet.put(snapshot.petBefore);
-      await database.settings.put(snapshot.settingsBefore);
+      await database.pet.update('singleton', {
+        xp: Math.max(0, pet.xp - snapshot.gainedXp),
+        snacks: Math.max(0, pet.snacks - snapshot.gainedSnack),
+        coffees: Math.max(0, pet.coffees - (snapshot.bonusDate ? 1 : 0)),
+      });
+      if (snapshot.bonusDate && settings.lastGoalBonusDate === snapshot.bonusDate) {
+        await database.settings.update('singleton', { lastGoalBonusDate: snapshot.previousBonusDate });
+      }
     }
   );
 }
@@ -316,42 +353,42 @@ export async function saveScheduleState(
   next: ScheduleState,
   database: PediR1Database = db
 ): Promise<ScheduleState> {
-  const stamped: ScheduleState = { ...next, id: 'singleton', updatedAt: Date.now() };
-  await database.schedule.put(stamped);
-  return stamped;
+  return database.transaction('rw', database.schedule, async () => {
+    const current = await database.schedule.get('singleton');
+    if (current && (current.periodStart !== next.periodStart || current.updatedAt !== next.updatedAt)) {
+      throw new Error('O cronograma mudou. Confira os blocos e tente novamente.');
+    }
+    const stamped: ScheduleState = { ...next, id: 'singleton', updatedAt: Math.max(Date.now(), next.updatedAt + 1) };
+    await database.schedule.put(stamped);
+    return stamped;
+  });
 }
 
 export async function toggleScheduleBlock(
   blockId: string,
   database: PediR1Database = db,
-  now: Date = new Date()
+  now: Date = new Date(),
+  expectedPeriod?: string
 ): Promise<{ schedule: ScheduleState; gainedXp: number }> {
   return database.transaction('rw', [database.schedule, database.pet], async () => {
-    const current = (await database.schedule.get('singleton')) ?? buildInitialSchedule(now);
-    let becameDone = false;
-    const blocks = current.blocks.map((b) => {
-      if (b.id !== blockId) return b;
-      becameDone = !b.done;
-      return { ...b, done: !b.done };
-    });
-    const nextSchedule: ScheduleState = {
-      ...current,
-      blocks,
-      updatedAt: now.getTime(),
-    };
-    await database.schedule.put(nextSchedule);
-
-    let gainedXp = 0;
-    if (becameDone) {
-      gainedXp = 15;
-      const pet = (await database.pet.get('singleton')) ?? buildInitialPet(now);
-      await database.pet.put({
-        ...pet,
-        xp: pet.xp + gainedXp,
-        lastUpdatedAt: now.getTime(),
-      });
+    const today = toLocalDateKey(now);
+    const current = rollSchedule((await database.schedule.get('singleton')) ?? buildInitialSchedule(now), today);
+    if (expectedPeriod && expectedPeriod !== current.periodStart) {
+      throw new Error('A semana mudou. Confira a agenda atualizada.');
     }
-    return { schedule: nextSchedule, gainedXp };
+    const block = current.blocks.find(b => b.id === blockId) ?? current.backlog?.find(b => b.id === blockId);
+    if (!block) throw new Error('Bloco não encontrado. Confira a agenda atualizada.');
+    const gainedXp = block.done || block.xpAwarded ? 0 : 15;
+    block.done = !block.done;
+    block.completedOn = block.done ? today : undefined;
+    block.xpAwarded = true;
+    current.updatedAt = Math.max(now.getTime(), current.updatedAt + 1);
+    await database.schedule.put(current);
+    if (gainedXp) {
+      const pet = (await database.pet.get('singleton')) ?? buildInitialPet(now);
+      await database.pet.put({ ...pet, xp: pet.xp + gainedXp, lastUpdatedAt: now.getTime() });
+    }
+    return { schedule: current, gainedXp };
   });
 }
 
@@ -368,17 +405,13 @@ export async function importFullBackup(
   jsonText: string,
   database: PediR1Database = db
 ): Promise<{ cardsCount: number; summariesCount: number }> {
-  const parsed = JSON.parse(jsonText) as Partial<ExportBundleV1>;
-  if (parsed.version !== 1 || !Array.isArray(parsed.cards)) {
-    throw new Error('Arquivo de backup inválido. Exporte um arquivo .json do PediR1.');
-  }
-
+  const parsed = validateBackup(jsonText);
   const normalizedCards = parsed.cards.map((c) => ({
     ...c,
     fsrs: normalizeFsrsCard(c.fsrs),
   }));
-  const logs = Array.isArray(parsed.reviewLogs) ? parsed.reviewLogs : [];
-  const summaries = Array.isArray(parsed.summaries) ? parsed.summaries : [];
+  const { reviewLogs: logs, summaries } = parsed;
+  if (!parsed.schedule?.periodStart) refreshSeedText(normalizedCards, summaries);
 
   await database.transaction(
     'rw',
@@ -397,17 +430,10 @@ export async function importFullBackup(
       if (normalizedCards.length) await database.cards.bulkPut(normalizedCards);
       if (logs.length) await database.reviewLogs.bulkPut(logs);
       if (summaries.length) await database.summaries.bulkPut(summaries);
-      if (parsed.pet) await database.pet.put({ ...buildInitialPet(), ...parsed.pet, id: 'singleton' });
-      if (parsed.settings) {
-        await database.settings.put({ ...buildInitialSettings(), ...parsed.settings, id: 'singleton' });
-      }
-      if (parsed.schedule && Array.isArray(parsed.schedule.blocks)) {
-        await database.schedule.put({
-          ...buildInitialSchedule(),
-          ...parsed.schedule,
-          id: 'singleton',
-        });
-      }
+      await database.pet.put({ ...buildInitialPet(), ...parsed.pet, id: 'singleton' });
+      await database.settings.put({ ...buildInitialSettings(), ...parsed.settings, id: 'singleton' });
+      const schedule = parsed.schedule ?? buildInitialSchedule();
+      await database.schedule.put(rollSchedule(schedule, toLocalDateKey(new Date())));
     }
   );
 

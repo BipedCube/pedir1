@@ -1,3 +1,5 @@
+import { DECK_NAMES } from '../types';
+import { toLocalDateKey } from './fsrsEngine';
 import type { CardDraft, DeckName, StudyCard } from '../types';
 
 export type SeparatorChoice = 'auto' | 'tab' | ';' | ',' | '|';
@@ -70,15 +72,16 @@ export function parseDelimitedFlashcards(
 ): ParsedImportResult {
   const lines = rawText
     .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0 && !l.startsWith('#'));
+    .map((l) => l.replace(/^\uFEFF/, ''))
+    .filter((l) => l.trim().length > 0 && !l.trimStart().startsWith('#'));
 
   if (lines.length === 0) {
     return { drafts: [], duplicatesSkipped: 0, invalidLines: 0, detectedSeparator: ';' };
   }
 
   const sep = detectSeparator(lines, options.separator);
-  const startIdx = options.skipHeader ? 1 : 0;
+  const ownCsv = sep === ';' && lines[0] === 'Frente;Verso;Deck;Tag;ProximaRevisao';
+  const startIdx = options.skipHeader || ownCsv ? 1 : 0;
   const existing = options.existingFronts ?? new Set<string>();
   const seen = new Set<string>();
 
@@ -90,7 +93,10 @@ export function parseDelimitedFlashcards(
     const cols = splitDelimitedLine(lines[i], sep);
     const front = (cols[0] ?? '').trim();
     const back = (cols[1] ?? '').trim();
-    const tag = (cols[2] ?? 'Importado').trim() || 'Importado';
+    const embeddedDeck = DECK_NAMES.find(deck => ownCsv ? cols[2] === deck
+      : sep === '\t' && cols[2]?.startsWith(deck + '::'));
+    const tagCell = ownCsv ? cols[3] : embeddedDeck ? cols[2].slice(embeddedDeck.length + 2) : cols[2];
+    const tag = tagCell?.trim() || 'Importado';
 
     if (!front || !back) {
       invalidLines += 1;
@@ -106,7 +112,7 @@ export function parseDelimitedFlashcards(
 
     drafts.push({
       id: `draft_${i}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      deck: options.deck,
+      deck: embeddedDeck ?? options.deck,
       tag,
       front,
       back,
@@ -230,7 +236,7 @@ export function exportCardsToCsv(cards: StudyCard[]): string {
         csvEsc(c.back),
         csvEsc(c.deck),
         csvEsc(c.tag),
-        csvEsc(new Date(c.fsrs.due).toISOString().slice(0, 10)),
+        csvEsc(toLocalDateKey(c.fsrs.due)),
       ].join(';')
     ),
   ];

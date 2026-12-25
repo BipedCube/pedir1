@@ -1,10 +1,46 @@
 # PediR1 — Estudo Offline para Residência de Pediatria & Concursos
 
-Aplicativo **PWA offline-first** de flashcards com repetição espaçada real (**FSRS v5** via `ts-fsrs`), armazenamento local em **IndexedDB** (`dexie`), importação de Anki/CSV/resumos editáveis e um **Companheiro de estudos** movido 100% a XP real.
+Aplicativo **PWA offline-first** de flashcards com repetição espaçada real (**FSRS** via `ts-fsrs`), armazenamento local em **IndexedDB** (`dexie`), importação de Anki/CSV/resumos editáveis e um **Companheiro de estudos** movido 100% a XP real.
 
 **App online (GitHub Pages):** https://bipedcube.github.io/pedir1/
 
 ---
+
+## Como acompanhar o plano
+
+A aba **Hoje** mostra quantos cards diferentes você estudou e qual é a próxima atividade. Toque em **Base** para alternar entre 10, 20 e 30 cards. Toque no quadro de blocos para abrir a agenda. As revisões já estudadas que voltam à fila têm prioridade sobre novos cards.
+
+- **Em dias de estudo**, some à base um terço dos cards que ficaram na fila de dias anteriores, arredondado para cima. O acréscimo é limitado a 50% da base e o total aos cards disponíveis até o fim do dia. Com base 20 e 12 pendências, a meta será de 24 se houver cards suficientes. Conforme você responde, o saldo cai sem reduzir a meta que acabou de cumprir.
+- **Em plantões**, a sugestão fica em até 10 cards. **Nas folgas**, a revisão é opcional. Nenhum desses dias recebe carga extra.
+- **Na Agenda**, marque os blocos ao terminar. Toda segunda-feira a rotina se renova automaticamente. O app distribui um bloco atrasado por dia de estudo, na ordem das datas originais. Veja a previsão para os próximos sete dias em **Ver pendências e próximas datas**. O excedente permanece na fila. Também é possível concluir pendências pela lista.
+- **Aproveitamento** é a proporção dos blocos de estudo concluídos entre os previstos até hoje na semana e os trazidos de semanas anteriores. Ficam de fora os dias de folga e os blocos de descanso e plantão. Um bloco de estudo agendado no plantão entra na conta. O percentual fica em branco quando não há atividades previstas.
+- **Acertos** usam todas as respostas registradas nos últimos 30 dias. Repetições de um mesmo card contam uma vez por dia na meta. O FSRS mantém suas datas. Cada bloco rende 15 XP na primeira conclusão e o bônus da meta vale uma vez ao dia.
+
+As marcações da agenda anterior são preservadas. O acompanhamento dos blocos começa na primeira abertura desta versão porque a antiga não gravava datas por ocorrência. A fila de cards anterior já tem datas e entra no cálculo desde o início. Os dados ficam no navegador em que você usa o aplicativo. Exporte um backup antes de trocar de dispositivo.
+
+## Revisão do aplicativo e arquivos alterados
+
+| Arquivos | Alterações |
+| --- | --- |
+| `src/lib/studyPlan.ts`, `src/types.ts` | Metas por tipo de dia, datas locais, renovação semanal e fila de retomada. |
+| `src/App.tsx`, `src/components/TodayScreen.tsx`, `src/components/ScheduleScreen.tsx`, `src/index.css` | Painel de progresso, agenda, atualização ao retornar ao app, acessibilidade e ajustes para telas estreitas. |
+| `src/lib/db.ts`, `src/lib/validateBackup.ts`, `src/lib/fsrsEngine.ts`, `src/components/PetScreen.tsx` | Bônus alinhado à meta, proteção contra XP repetido, desfazer sem perder outras mudanças, estatísticas por data local e validação do backup antes da troca dos dados. Mantidas as tabelas Dexie v2 e a leitura do JSON v1. |
+| `src/components/AddScreen.tsx`, `src/components/LibraryScreen.tsx`, `src/lib/parsers.ts` | Salvamento conjunto de resumo e cards, verificação de duplicatas após editar, preservação de baralho e tag na reimportação, confirmação de exclusão e de restauração. |
+| `src/components/ClinicalPocketScreen.tsx`, `src/lib/clinicalData.ts`, `src/lib/seedData.ts` | Validação de peso e idade, volumes conforme o frasco, alertas, escores completos, separação entre manutenção e Plano C e atualização de textos originais do PNI e da SBP. |
+| `src/lib/core.test.ts`, `src/lib/studyPlan.test.ts`, `README.md` | Testes de regressão e documentação. |
+
+### Escopo clínico
+
+O Plantão Clínico é material de estudo. Verifique a bula específica, os limites por faixa etária, contraindicações e o protocolo institucional antes de qualquer uso assistencial. Os testes de software não substituem revisão clínica independente. O calendário destaca pontos de prova e a fase de transição da pneumocócica 20-valente, com esquema 2+1.
+
+- [Ministério da Saúde · Calendário Nacional de Vacinação](https://www.gov.br/saude/pt-br/vacinacao/calendario)
+- [Ministério da Saúde · Instrução Normativa do Calendário 2026](https://www.gov.br/saude/pt-br/vacinacao/publicacoes/instrucao-normativa-que-instrui-o-calendario-nacional-de-vacinacao-2026.pdf)
+- [Ministério da Saúde · Manejo da diarreia](https://www.gov.br/saude/pt-br/centrais-de-conteudo/publicacoes/svsa/doencas-diarreicas-agudas/manejo-do-paciente-com-diarreia-avaliacao-do-estado-de-hidratacao-do-paciente-arquivo-com-marcas-de-corte)
+- [SBP · Reanimação neonatal](https://www.sbp.com.br/especiais/reanimacao/) e [AAP · Boletim de Apgar](https://publications.aap.org/pediatrics/article/117/4/1444/70944/The-Apgar-Score)
+- [SBP · Abordagem da febre aguda em pediatria](https://www.sbp.com.br/fileadmin/user_upload/sbp/2025/maio/15/24896e-DC_-Abordag_Febre_Aguda_em_Pediatria_e_Reflexoes_DIGITAL.pdf)
+- [SBP e ASBAI · Consenso sobre alergia alimentar e anafilaxia](https://www.sbp.com.br/fileadmin/user_upload/sbp/2023/agosto/15/aaai_vol_2_n_01_a05__7_.pdf)
+- [AHA e AAP · Algoritmo pediátrico de parada cardíaca](https://cpr.heart.org/en/-/media/CPR-Files/CPR-Guidelines-Files/2025-Algorithms/Algorithm-PALS-CA-250123.pdf)
+
 
 ## Como instalar no iPhone (Safari)
 
@@ -28,7 +64,7 @@ Existem duas formas simples de evoluir o app direto do celular:
 4. Quando aceitar/fazer **Merge** da alteração no app do GitHub, o workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) roda testes, compila o PWA e atualiza o link público automaticamente em ~1 minuto.
 
 ### Opção 2 — Edição em arquivo único
-O arquivo [`standalone/pedir1_app.html`](standalone/pedir1_app.html) contém uma versão completa e autossuficiente em HTML único, fácil de enviar ou editar diretamente no chat do ChatGPT Plus pelo celular.
+O arquivo [`standalone/pedir1_app.html`](standalone/pedir1_app.html) é um protótipo anterior em HTML, com armazenamento separado e sem o plano adaptativo. O aplicativo que o GitHub Pages publica fica em `src/`. Use o PWA para manter o histórico de estudo e os backups compatíveis.
 
 ---
 
@@ -45,9 +81,9 @@ O arquivo [`standalone/pedir1_app.html`](standalone/pedir1_app.html) contém uma
 ## Desenvolvimento local
 
 ```bash
-npm install
+npm ci
 npm run dev      # servidor local
 npm test         # testes unitários (Vitest)
 npm run lint     # checagem estática (oxlint)
-npm run build    # build de produção PWA
+VITE_BASE_PATH=/pedir1/ npm run build    # produção no GitHub Pages
 ```

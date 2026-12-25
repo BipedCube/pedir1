@@ -1,4 +1,6 @@
 import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
+import { buildInitialPet, buildInitialSettings, buildSeedCards } from './seedData';
 import { describe, expect, it } from 'vitest';
 import {
   computeRealStats,
@@ -7,7 +9,7 @@ import {
   previewIntervals,
   scheduleCard,
 } from './fsrsEngine';
-import { extractDraftsFromNotes, parseDelimitedFlashcards } from './parsers';
+import { extractDraftsFromNotes, parseDelimitedFlashcards, exportCardsToCsv, exportCardsToAnkiTxt } from './parsers';
 import {
   addCardsFromDrafts,
   exportFullBackup,
@@ -23,6 +25,7 @@ import {
   PNI_2026_MILESTONES,
   computeHydration,
   computePediatricDoses,
+  parseWeight,
 } from './clinicalData';
 
 describe('FSRS scheduling engine', () => {
@@ -236,5 +239,102 @@ describe('Clinical Pocket safety rules (PNI 2026 & SBP)', () => {
     expect(allPniText).toContain('Meningocócica C — 2ª dose');
     expect(allPniText).toContain('Meningocócica ACWY');
     expect(allPniText).toContain('Pneumocócica 20');
+  });
+});
+
+describe('Travas de entrada, frascos e calendário', () => {
+  const prefs = { amox: '250', ibu: '100', pred: '3' } as const;
+  it('recusa pesos incompletos, fora da faixa e notação científica sem recorrer a um peso padrão', () => {
+    for (const value of ['', '2,', '12kg', '1e1', '-2', '0,4', '120,001', '1.2.3']) {
+      expect(parseWeight(value)).toBeNull();
+    }
+    expect(parseWeight(' 3,025 ')).toBe(3.025);
+    expect(parseWeight('12.5')).toBe(12.5);
+    for (const kg of [NaN, Infinity, -3, 0.49, 121]) {
+      expect(() => computeHydration(kg, '1-2a')).toThrow();
+      expect(() => computePediatricDoses(kg, '1-2a', prefs)).toThrow();
+    }
+  });
+
+  it('bloqueia os cálculos gerais em RN e abaixo de 3 kg, sem arredondar o peso para cima', () => {
+    expect(computeHydration(2.999,'1-2m').applicable).toBe(false);
+    expect(computeHydration(3, '1-2m').applicable).toBe(true);
+    expect(computeHydration(3, 'rn').applicable).toBe(false);
+    expect(computePediatricDoses(4, 'rn', prefs)).toHaveLength(0);
+    expect(computePediatricDoses(2.99,'1-2m',prefs)).toHaveLength(0);
+    const young = computePediatricDoses(6,'3-5m',prefs);
+    expect(young.find(d => d.id === 'ibuprofeno')?.primaryDose).toContain('bloqueado');
+  });
+
+  it('mantém o volume e as duas alternativas de dose coerentes com o frasco selecionado', () => {
+    const a = computePediatricDoses(12, '1-2a', prefs);
+    const b = computePediatricDoses(12, '1-2a', { amox:'400', ibu:'50', pred:'1' });
+    expect(a.find(d => d.id === 'amox')?.detail).toContain('10,8 mL');
+    expect(b.find(d => d.id === 'amox')?.detail).toContain('6,8 mL');
+    expect(a.find(d => d.id === 'ibuprofeno')?.primaryDose).toContain('1,20 mL');
+    expect(b.find(d => d.id === 'ibuprofeno')?.primaryDose).toContain('2,40 mL');
+    expect(a.find(d => d.id === 'prednisolona')?.primaryDose).toContain('4,0 mL');
+    expect(b.find(d => d.id === 'prednisolona')?.primaryDose).toContain('12,0 mL');
+    expect(a.find(d => d.id === 'dipirona')?.primaryDose).toContain('0,36 mL');
+    expect(a.find(d => d.id === 'paracetamol')?.primaryDose).toContain('0,60–0,90 mL');
+    expect(a.every(d => !d.primaryDose.includes('gotas'))).toBe(true);
+  });
+
+  it('mantém os alertas do Apgar em todas as faixas e o esquema do PNI por idade', () => {
+    const apgar = CLINICAL_SCORES.find(s => s.id === 'apgar')!;
+    for (let score = 0; score <= 10; score++) {
+      expect(apgar.interpret(score).conduct).toContain('não decide o início da reanimação');
+      expect(apgar.interpret(score).conduct).toContain('não diagnostica isoladamente asfixia');
+    }
+    const vaccines = (age: string) => PNI_2026_MILESTONES.find(m => m.age === age)!.vaccines.join(' ');
+    for (const age of ['2 meses', '4 meses', '6 meses', '15 meses', '4 anos']) {
+      expect(vaccines(age)).toContain('VIP');
+    }
+    expect(vaccines('3 meses')).toContain('Meningocócica C');
+    expect(vaccines('5 meses')).toContain('Meningocócica C');
+    expect(vaccines('12 meses')).toContain('Meningocócica ACWY');
+    expect(vaccines('2 meses')).toContain('VPC20');
+    expect(vaccines('4 meses')).toContain('VPC10');
+    expect(vaccines('12 meses')).toContain('2+1');
+  });
+});
+
+describe('Interoperabilidade e migração de dados reais', () => {
+  it('lê os próprios arquivos CSV e Anki sem importar o cabeçalho e preserva deck e tag', () => {
+    const cards = buildSeedCards();
+    cards[0].front = 'Pergunta com "aspas"; ponto e vírgula?';
+    for (const text of [exportCardsToCsv(cards), exportCardsToAnkiTxt(cards)]) {
+      const parsed = parseDelimitedFlashcards(text, { deck:'Português & RLM', separator:'auto', skipHeader:false });
+      expect(parsed.drafts).toHaveLength(cards.length);
+      parsed.drafts.forEach((d, i) => {
+        const {deck, tag, front, back} = cards[i];
+        expect(d).toMatchObject({deck, tag, front, back});
+      });
+    }
+  });
+
+  it('migra banco Dexie v1 sem repetir a carga inicial nem substituir texto personalizado', async () => {
+    const name = 'legacy_' + Math.random();
+    const old = new Dexie(name);
+    old.version(1).stores({
+      cards: 'id, deck, createdAt, updatedAt', reviewLogs: 'id, cardId, deck, reviewedAt',
+      summaries: 'id, deck, updatedAt', pet: 'id', settings: 'id',
+    });
+    const selected = buildSeedCards().find(c=>c.id === 'seed_sbp_reanimacao_neo')!;
+    selected.tip = 'Anotação da usuária';
+    await old.table('cards').put(selected);
+    await old.table('settings').put(buildInitialSettings());
+    await old.table('pet').put({...buildInitialPet(), xp:124});
+    old.close();
+    const current = new PediR1Database(name);
+    try {
+      const data = await loadAllData(current);
+      expect(data.cards).toEqual([selected]);
+      expect(data.pet.xp).toBe(124);
+      expect(data.schedule.periodStart).toBeTruthy();
+      expect(data.summaries).toHaveLength(0);
+    } finally {
+      await current.delete();
+    }
   });
 });

@@ -65,7 +65,7 @@ export function formatIntervalMs(ms: number): string {
 export function formatRelativeDue(dueInput: Date | string | number, now: Date = new Date()): string {
   const dueMs = new Date(dueInput).getTime();
   const diff = dueMs - now.getTime();
-  if (diff <= 60_000) return 'Agora';
+  if (diff <= 0) return 'Agora';
   return `Em ${formatIntervalMs(diff)}`;
 }
 
@@ -138,11 +138,12 @@ export function computeRealStats(
   const todayKey = toLocalDateKey(now);
   const countsByDay = new Map<string, number>();
 
-  const thirtyDaysAgo = now.getTime() - 30 * 24 * 60 * 60 * 1000;
+  const thirtyDaysAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29).getTime();
   let total30d = 0;
   let correct30d = 0;
 
   for (const log of logs) {
+    if (log.reviewedAt > now.getTime()) continue;
     const key = toLocalDateKey(log.reviewedAt);
     countsByDay.set(key, (countsByDay.get(key) ?? 0) + 1);
     if (log.reviewedAt >= thirtyDaysAgo) {

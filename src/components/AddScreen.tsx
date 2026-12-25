@@ -21,7 +21,7 @@ interface AddScreenProps {
     format: StudySummaryDoc['format'];
     content: string;
     cardsGeneratedDelta?: number;
-  }) => Promise<void>;
+  }, drafts: CardDraft[], source: CardSource) => Promise<void>;
 }
 
 const ANKI_SAMPLE = `#separator:tab
@@ -50,11 +50,11 @@ export function AddScreen({
   const [qTip, setQTip] = useState('');
 
   // Mode 2: Case / Error / Summary -> Editable Drafts
-  const [nOrigin, setNOrigin] = useState<'CASO' | 'ERRO' | 'NOTA'>('CASO');
+  const [nOrigin, setNOrigin] = useState<'CASO' | 'ERRO' | 'NOTA'>(prefillNotes ? 'NOTA' : 'CASO');
   const [nDeck, setNDeck] = useState<DeckName>(prefillNotes?.deck ?? 'Pediatria & Plantão');
   const [nTitle, setNTitle] = useState(prefillNotes?.title ?? '');
   const [nContent, setNContent] = useState(prefillNotes?.content ?? '');
-  const [nSaveDoc, setNSaveDoc] = useState(true);
+  const [nSaveDoc, setNSaveDoc] = useState(!prefillNotes);
   const [nDrafts, setNDrafts] = useState<CardDraft[]>(() =>
     prefillNotes
       ? extractDraftsFromNotes(prefillNotes.content, prefillNotes.title, prefillNotes.deck)
@@ -89,6 +89,15 @@ export function AddScreen({
   );
 
   const activeImportDrafts = impEditableDrafts ?? parsedImport.drafts;
+  const importable = useMemo(() => {
+    const seen = new Set(existingFrontSet);
+    return activeImportDrafts.filter(d => {
+      const front = d.front.trim().toLowerCase();
+      if (!front || !d.back.trim() || seen.has(front)) return false;
+      seen.add(front);
+      return true;
+    });
+  }, [activeImportDrafts, existingFrontSet]);
 
   const handleSaveQuick = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -112,6 +121,8 @@ export function AddScreen({
       setQBack('');
       setQTip('');
       setQTag('');
+    } catch {
+      window.alert('Não foi possível concluir o salvamento. Confira o armazenamento do dispositivo.');
     } finally {
       setSaving(false);
     }
@@ -120,22 +131,20 @@ export function AddScreen({
   const handleReadNoteFile = (file: File | undefined) => {
     if (!file) return;
     const ext = (file.name.split('.').pop() ?? '').toLowerCase();
+    if (ext !== 'txt' && ext !== 'md') {
+      window.alert('Escolha um arquivo TXT ou Markdown, ou cole o texto do documento.');
+      return;
+    }
     const cleanName = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
     setNTitle(cleanName);
     setNOrigin('NOTA');
-    if (ext === 'txt' || ext === 'md') {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const text = String(reader.result ?? '').trim();
-        setNContent(text);
-        setNDrafts(extractDraftsFromNotes(text, cleanName, nDeck));
-      };
-      reader.readAsText(file, 'UTF-8');
-    } else {
-      setNContent(
-        `Resumo de ${file.name}:\n- Tópico principal: cole aqui o trecho do seu PDF/DOCX para gerar rascunhos de flashcards editáveis.`
-      );
-    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result ?? '').trim();
+      setNContent(text);
+      setNDrafts(extractDraftsFromNotes(text, cleanName, nDeck));
+    };
+    reader.readAsText(file, 'UTF-8');
   };
 
   const handleGenerateDrafts = () => {
@@ -167,7 +176,11 @@ export function AddScreen({
 
   const handleCommitNotes = async () => {
     const valid = nDrafts.filter((d) => d.front.trim() && d.back.trim());
-    if (valid.length === 0 && !nSaveDoc) return;
+    if (saving || (valid.length === 0 && !nSaveDoc)) return;
+    if (nSaveDoc && (!nTitle.trim() || !nContent.trim())) {
+      window.alert('Preencha o título e o texto ou desmarque a opção de salvar o resumo.');
+      return;
+    }
     setSaving(true);
     try {
       const source: CardSource =
@@ -184,15 +197,17 @@ export function AddScreen({
           format: nOrigin,
           content: nContent.trim(),
           cardsGeneratedDelta: valid.length,
-        });
-      }
-      if (valid.length > 0) {
+        }, valid, source);
+      } else if (valid.length > 0) {
         await onSaveCards(valid, source);
       }
       setNTitle('');
       setNContent('');
       setNDrafts([]);
+      setNSaveDoc(true);
       onClearPrefill();
+    } catch {
+      window.alert('Não foi possível concluir o salvamento. Confira o armazenamento do dispositivo.');
     } finally {
       setSaving(false);
     }
@@ -209,13 +224,15 @@ export function AddScreen({
   };
 
   const handleCommitImport = async () => {
-    const valid = activeImportDrafts.filter((d) => d.front.trim() && d.back.trim());
+    const valid = importable;
     if (valid.length === 0 || saving) return;
     setSaving(true);
     try {
       await onSaveCards(valid, 'Importado (Anki/CSV)');
       setImpRaw('');
       setImpEditableDrafts(null);
+    } catch {
+      window.alert('Não foi possível concluir o salvamento. Confira o armazenamento do dispositivo.');
     } finally {
       setSaving(false);
     }
@@ -439,7 +456,11 @@ export function AddScreen({
                     id="n-deck"
                     className="select"
                     value={nDeck}
-                    onChange={(e) => setNDeck(e.target.value as DeckName)}
+                    onChange={(e) => {
+                      const deck = e.target.value as DeckName;
+                      setNDeck(deck);
+                      setNDrafts(prev => prev.map(draft => ({ ...draft, deck })));
+                    }}
                   >
                     {DECK_NAMES.map((d) => (
                       <option key={d} value={d}>
@@ -722,11 +743,13 @@ export function AddScreen({
               <div className="row-between">
                 <div className="row-gap">
                   <span className="badge badge-brand">
-                    {activeImportDrafts.length} pronto{activeImportDrafts.length === 1 ? '' : 's'}
+                    {importable.length} pronto{importable.length === 1 ? '' : 's'}
                   </span>
                   <span className="badge badge-muted">
                     Separador: {parsedImport.detectedSeparator}
                   </span>
+                  {activeImportDrafts.length > importable.length &&
+                    <span className="badge badge-warn">Revise as edições. Há cards repetidos ou incompletos.</span>}
                   {parsedImport.duplicatesSkipped > 0 && (
                     <span className="badge badge-warn">
                       {parsedImport.duplicatesSkipped} duplicado
@@ -738,11 +761,11 @@ export function AddScreen({
 
                 <button
                   type="button"
-                  disabled={saving || activeImportDrafts.length === 0}
+                  disabled={saving || importable.length === 0}
                   className="btn btn-primary"
                   onClick={() => void handleCommitImport()}
                 >
-                  Importar {activeImportDrafts.length} cards para o FSRS
+                  Importar {importable.length} cards para o FSRS
                 </button>
               </div>
 

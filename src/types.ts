@@ -46,6 +46,7 @@ export interface ReviewLogEntry {
   reviewedAt: number; // epoch ms
   stateBefore: FsrsState;
   nextDueAt: number; // epoch ms
+  dueBefore?: number; // keeps the day’s queue stable as reviews are answered
 }
 
 export interface StudySummaryDoc {
@@ -135,12 +136,22 @@ export interface ScheduleBlock {
   category: ScheduleCategory;
   duration: string;
   done: boolean;
+  startsOn?: string;
+  completedOn?: string;
+  xpAwarded?: boolean;
+}
+
+export interface CarryBlock extends ScheduleBlock {
+  originalDate: string;
 }
 
 export interface ScheduleState {
   id: 'singleton';
   dayModes: Record<WeekdayKey, DayMode>;
   blocks: ScheduleBlock[];
+  /** First tracked local date of this week. Absent in pre-planner v1 backups. */
+  periodStart?: string;
+  backlog?: CarryBlock[];
   updatedAt: number;
 }
 

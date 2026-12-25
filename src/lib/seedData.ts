@@ -34,7 +34,7 @@ export function buildSeedCards(now: Date = new Date()): StudyCard[] {
       front:
         'No Calendário Nacional de Vacinação (PNI 2026), qual o esquema primário e o reforço de 12 meses para Meningocócica e Pneumocócica?',
       back:
-        'Meningocócica: 2 doses de Meningo C (3 e 5 meses) + reforço aos 12 meses com Meningo ACWY. Pneumocócica: incorporação da Pneumo 20-valente (VPC20) no SUS em 2026 em esquema 2+1 (2m, 4m e reforço aos 12 meses), substituindo gradualmente a Pneumo 10.',
+        'Meningocócica C aos 3 e 5 meses e reforço ACWY aos 12 meses. Pneumocócica em esquema 2+1 aos 2, 4 e 12 meses. Na transição do PNI para a Pneumo 20, o calendário prevê VPC20, VPC10 e reforço VPC20, respectivamente.',
       tip: 'Fique atento às duas mudanças recentes do SUS: ACWY no reforço de 12 meses (2025) e VPC20 em substituição à VPC10 (2026).',
       createdAt: ts - 50000,
       updatedAt: ts - 50000,
@@ -63,7 +63,7 @@ export function buildSeedCards(now: Date = new Date()): StudyCard[] {
         'RN ≥ 34 semanas nasce respirando/chorando e com tônus muscular em flexão. Qual o tempo de clampeamento do cordão recomendado pela SBP e qual o papel do Apgar na decisão de reanimar?',
       back:
         'Clampeamento oportuno após pelo menos 60 segundos, em contato pele a pele materno. O Boletim de Apgar NÃO decide início de reanimação e NÃO faz diagnóstico isolado de asfixia — serve para avaliar vitalidade e resposta às manobras.',
-      tip: 'Se hipotônico ou sem respirar/chorar, clampear imediatamente e levar à mesa de reanimação (Minuto de Ouro).',
+      tip: 'Em caso de vitalidade inadequada, seguir o fluxograma SBP 2026 para estímulo tátil e manejo do cordão. Não atrasar a ventilação quando indicada.',
       createdAt: ts - 30000,
       updatedAt: ts - 30000,
       fsrs: baseCard(),
@@ -77,7 +77,7 @@ export function buildSeedCards(now: Date = new Date()): StudyCard[] {
         'Criança com diarreia aguda e desidratação sem gravidade (Plano B do MS). Qual o volume e tempo de SRO na unidade, e quando indicar gastróclise (SNG)?',
       back:
         'Ofertar 50 a 100 mL/kg de SRO em 4 a 6 horas na unidade, mantendo aleitamento materno. Indicar SNG (gastróclise) se vômitos persistentes, recusa/incapacidade de ingerir SRO ou perda de peso após 2h de TRO.',
-      tip: 'Lembrar da suplementação de zinco (10 mg/d em < 6m; 20 mg/d em ≥ 6m, por 10–14 dias).',
+      tip: 'No protocolo do MS, conferir a indicação e a dose de zinco por faixa etária, por 10 a 14 dias.',
       createdAt: ts - 25000,
       updatedAt: ts - 25000,
       fsrs: baseCard(),
@@ -142,8 +142,8 @@ export function buildSeedSummaries(now: Date = new Date()): StudySummaryDoc[] {
         'Rotavírus 1ª dose (PNI 2026): de 1 mês e 15 dias até 11 meses e 29 dias.',
         'Rotavírus 2ª dose (PNI 2026): de 3 meses e 15 dias até 23 meses e 29 dias.',
         'Meningocócica no SUS: Meningo C aos 3 e 5 meses + reforço aos 12 meses com Meningo ACWY.',
-        'Pneumocócica 20-valente (VPC20): incorporada ao PNI em 2026 em esquema 2+1 (2m, 4m e reforço 12m).',
-        'Poliomielite (atualização PNI): esquema 100% VIP (2m, 4m, 6m e reforço aos 15 meses, substituindo VOP).',
+        'Pneumocócica 2+1 na transição para a VPC20. Aos 2 meses, VPC20. Aos 4 meses, VPC10. Aos 12 meses, reforço VPC20.',
+        'Poliomielite 100% VIP aos 2, 4 e 6 meses, com reforços aos 15 meses e aos 4 anos.',
       ].join('\n'),
     },
     {
@@ -316,4 +316,30 @@ export function buildInitialSchedule(now: Date = new Date()): ScheduleState {
     ],
     updatedAt: now.getTime(),
   };
+}
+
+// Only update exact stock text. A user's edits, FSRS state and timestamps stay intact.
+export function refreshSeedText(cards: StudyCard[], summaries: StudySummaryDoc[]) {
+  const originals = buildSeedCards();
+  const rules = [
+    { id: 'seed_pni_meningo_pneumo_2026', field: 'back', previous: 'Meningocócica: 2 doses de Meningo C (3 e 5 meses) + reforço aos 12 meses com Meningo ACWY. Pneumocócica: incorporação da Pneumo 20-valente (VPC20) no SUS em 2026 em esquema 2+1 (2m, 4m e reforço aos 12 meses), substituindo gradualmente a Pneumo 10.' },
+    { id: 'seed_sbp_reanimacao_neo', field: 'tip', previous: 'Se hipotônico ou sem respirar/chorar, clampear imediatamente e levar à mesa de reanimação (Minuto de Ouro).' },
+    { id: 'seed_ms_desidratacao_b', field: 'tip', previous: 'Lembrar da suplementação de zinco (10 mg/d em < 6m; 20 mg/d em ≥ 6m, por 10–14 dias).' },
+  ] as const;
+  for (const { id, field, previous } of rules) {
+    const saved = cards.find(c => c.id === id && c.source === 'Base PNI/SBP 2026');
+    const original = originals.find(c => c.id === id);
+    if (saved && original && saved[field] === previous) {
+      if (field === 'back') saved.back = original.back;
+      else saved.tip = original.tip;
+    }
+  }
+  const doc = summaries.find(d => d.id === 'sum_pni_2026');
+  if (!doc) return;
+  const current = buildSeedSummaries()[0].content;
+  const old = current.split('\n').slice(0, 3).concat([
+    'Pneumocócica 20-valente (VPC20): incorporada ao PNI em 2026 em esquema 2+1 (2m, 4m e reforço 12m).',
+    'Poliomielite (atualização PNI): esquema 100% VIP (2m, 4m, 6m e reforço aos 15 meses, substituindo VOP).',
+  ]).join('\n');
+  if (doc.content === old) doc.content = current;
 }

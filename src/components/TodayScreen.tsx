@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  CalendarDays,
   CheckCircle2,
+  ChevronRight,
+  RefreshCcw,
   Flame,
   Plus,
   RotateCcw,
@@ -23,6 +26,7 @@ import {
   isCardDue,
   previewIntervals,
 } from '../lib/fsrsEngine';
+import type { BlockPlan, ReviewPlan } from '../lib/studyPlan';
 import { PetSvg } from './PetSvg';
 
 interface TodayScreenProps {
@@ -31,6 +35,10 @@ interface TodayScreenProps {
   pet: PetProfile;
   settings: AppSettings;
   activeDeck: DeckName | 'Todos';
+  now: Date;
+  reviews: ReviewPlan;
+  blocks: BlockPlan;
+  onGoSchedule: () => void;
   canUndo: boolean;
   onSelectDeck: (deck: DeckName | 'Todos') => void;
   onRateCard: (cardId: string, rating: RatingChoice) => Promise<void>;
@@ -48,6 +56,10 @@ export function TodayScreen({
   settings,
   activeDeck,
   canUndo,
+  now,
+  reviews,
+  blocks,
+  onGoSchedule,
   onSelectDeck,
   onRateCard,
   onUndo,
@@ -58,14 +70,6 @@ export function TodayScreen({
 }: TodayScreenProps) {
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [now, setNow] = useState(() => new Date());
-
-  // Re-check due timestamps every 20s so short-term FSRS relearning cards automatically return
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 20_000);
-    return () => window.clearInterval(id);
-  }, []);
-
   const stats = useMemo(() => computeRealStats(reviewLogs, now), [reviewLogs, now]);
 
   const dueByDeck = useMemo(() => {
@@ -84,7 +88,9 @@ export function TodayScreen({
   const dueQueue = useMemo(() => {
     return cards
       .filter((c) => isCardDue(c, now) && (activeDeck === 'Todos' || c.deck === activeDeck))
-      .sort((a, b) => new Date(a.fsrs.due).getTime() - new Date(b.fsrs.due).getTime());
+      // Do not bury a due review behind a large batch of never-studied imports.
+      .sort((a, b) => Number(a.fsrs.reps === 0) - Number(b.fsrs.reps === 0)
+        || a.fsrs.due.getTime() - b.fsrs.due.getTime());
   }, [cards, activeDeck, now]);
 
   const nextUpcomingCard = useMemo(() => {
@@ -109,7 +115,6 @@ export function TodayScreen({
     try {
       await onRateCard(currentCard.id, choice);
       setRevealedKey(null);
-      setNow(new Date());
     } finally {
       setBusy(false);
     }
@@ -119,6 +124,7 @@ export function TodayScreen({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (document.activeElement?.tagName ?? '').toUpperCase();
+      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || tag === 'BUTTON' && ['Space','Enter'].includes(e.code)) return;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (!currentCard || busy) return;
 
@@ -155,7 +161,10 @@ export function TodayScreen({
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
-  const goalPct = Math.min(100, Math.round((stats.reviewedToday / settings.dailyGoal) * 100));
+  const nextBlock = blocks.todayBlocks.find(b => !b.done && b.originalDate < blocks.today)
+    ?? blocks.todayBlocks.find(b => !b.done);
+  const blockDone = blocks.todayBlocks.filter(b => b.done).length;
+  const isRecovery = blocks.recovery.some(r => r.date === blocks.today && !r.block.done);
   const totalPantry = pet.snacks + pet.meals + pet.coffees;
   const maxBar = Math.max(settings.dailyGoal, 10, ...stats.last7Days.map((d) => d.count));
 
@@ -166,25 +175,60 @@ export function TodayScreen({
         <div>
           <h1 className="page-title">Hoje</h1>
           <p className="page-subtitle">
-            Repetição espaçada real (FSRS) — seus cards voltam automaticamente na data certa.
+            {now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
           </p>
         </div>
+        <span className="badge badge-brand" title="Dias seguidos com revisões">
+          <Flame size={14} />
+          {stats.streakDays} {stats.streakDays === 1 ? 'dia' : 'dias'}
+        </span>
+      </div>
 
-        <div className="row-gap">
-          <span className="badge badge-brand" title="Dias seguidos com pelo menos 1 revisão real">
-            <Flame size={14} />
-            {stats.streakDays} {stats.streakDays === 1 ? 'dia' : 'dias'}
-          </span>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => void onCycleGoal()}
-            title="Alternar meta diária entre dia de plantão (10), normal (20) ou folga (30)"
-          >
-            Meta: {stats.reviewedToday}/{settings.dailyGoal} ({goalPct}%)
+      <section className="card card-compact study-plan" aria-label="Plano de hoje">
+        <div className="row-between">
+          <div>
+            <div className="plan-label">
+              {reviews.mode === 'off' ? 'Folga · revisão opcional'
+                : reviews.mode === 'shift' ? 'Plantão · meta leve' : 'Meta de hoje'}
+            </div>
+            <h2 className="plan-number">
+              {reviews.target ? <>{reviews.completed} de {reviews.target} {reviews.target === 1 ? 'card' : 'cards'}</>
+                : 'Sem cards previstos'}
+              {reviews.percent !== null && <span>{reviews.percent}%</span>}
+            </h2>
+          </div>
+          <button type="button" className="btn btn-secondary btn-sm"
+            title="Alterar a meta base de estudo entre 10, 20 e 30 cards"
+            aria-label={`Alterar meta base de ${settings.dailyGoal} cards. Opções de 10, 20 ou 30`}
+            onClick={() => void onCycleGoal()}>
+            <RefreshCcw size={13} /> Base {settings.dailyGoal}
           </button>
         </div>
-      </div>
+        <div className="progress-track" aria-hidden="true">
+          <div className="progress-fill" style={{ width: `${reviews.percent ?? 0}%` }} />
+        </div>
+        <div className="plan-caption" aria-live="polite">
+          {reviews.extra > 0
+            ? `${reviews.base} da base + ${reviews.extra} para recuperar o atraso. `
+            : reviews.mode === 'study' && reviews.base < settings.dailyGoal
+              ? 'Meta ajustada aos cards disponíveis hoje. ' : ''}
+          {reviews.overdue > 0
+            ? `${reviews.overdue} ${reviews.overdue === 1 ? 'card da fila anterior' : 'cards da fila anterior'}.`
+            : 'Cada card conta uma vez por dia, em todos os baralhos.'}
+        </div>
+        <button type="button" className="plan-agenda" onClick={onGoSchedule}>
+          <CalendarDays size={19} />
+          <span>
+            <strong>
+              {blocks.todayBlocks.length ? `Blocos de hoje · ${blockDone}/${blocks.todayBlocks.length}` : 'Ver agenda'}
+              {isRecovery && ' · 1 retomada'}
+            </strong>
+            <small>{nextBlock?.title ?? (blocks.todayBlocks.length ? 'Blocos de hoje concluídos'
+              : blocks.pending.length ? 'Consulte a próxima retomada' : 'Nenhum bloco obrigatório hoje')}</small>
+          </span>
+          <ChevronRight size={18} />
+        </button>
+      </section>
 
       {/* Deck filter strip */}
       <div className="chip-row" role="tablist" aria-label="Filtrar revisões por deck">
@@ -373,10 +417,10 @@ export function TodayScreen({
           >
             <SlidersHorizontal size={13} />
             {settings.ratingButtonsMode === 'two'
-              ? 'Modo rápido (2 botões) — mudar para 4'
-              : 'Modo Anki (4 botões) — mudar para 2'}
+              ? 'Usar 4 botões'
+              : 'Usar 2 botões'}
           </button>
-          <span className="muted">
+          <span className="muted shortcuts">
             • <span className="kbd">Espaço</span> virar{' '}
             <span className="kbd">
               {settings.ratingButtonsMode === 'two' ? '1–2' : '1–4'}
@@ -405,13 +449,13 @@ export function TodayScreen({
         <div className="card card-compact stack-md">
           <div className="row-between">
             <div>
-              <h2 className="card-title">Atividade Real (7 dias)</h2>
+              <h2 className="card-title">Revisões nos últimos 7 dias</h2>
               <p className="muted" style={{ margin: '2px 0 0', fontSize: 12 }}>
-                Calculado apenas com suas revisões salvas neste aparelho
+                Inclui as repetições de um mesmo card.
               </p>
             </div>
             <span className="badge badge-muted">
-              Retenção 30d:{' '}
+              Acertos em 30 dias:{' '}
               {stats.retention30d !== null ? `${stats.retention30d}%` : '—'}
             </span>
           </div>

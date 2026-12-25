@@ -329,7 +329,9 @@ export function LibraryScreen({
                         <button
                           type="button"
                           className="btn btn-danger-ghost btn-sm"
-                          onClick={() => void onDeleteCard(c.id)}
+                          onClick={() => {
+                            if (window.confirm('Excluir este card e retirar da fila de estudo?')) void onDeleteCard(c.id);
+                          }}
                           aria-label="Excluir card"
                         >
                           <Trash2 size={14} />
@@ -476,6 +478,7 @@ export function LibraryScreen({
                       type="button"
                       className="btn btn-danger-ghost btn-sm"
                       onClick={() => {
+                        if (!window.confirm('Excluir este resumo? Os flashcards já criados serão mantidos.')) return;
                         if (openDocId === doc.id) setOpenDocId(null);
                         void onDeleteSummary(doc.id);
                       }}
@@ -559,11 +562,12 @@ export function LibraryScreen({
             style={{ display: 'none' }}
             onChange={(e) => {
               const file = e.target.files?.[0];
-              if (!file) return;
+              e.target.value = '';
+              if (!file || !window.confirm('Restaurar este backup substituirá os cards, resumos, revisões, agenda e perfil neste aparelho. Continuar?')) return;
               const reader = new FileReader();
               reader.onload = () => void onImportBackup(String(reader.result ?? ''));
+              reader.onerror = () => window.alert('Não foi possível ler o backup.');
               reader.readAsText(file, 'UTF-8');
-              e.target.value = '';
             }}
           />
         </div>

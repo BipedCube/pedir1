@@ -11,25 +11,41 @@ export type AgeBandKey =
 export interface AgeBandOption {
   key: AgeBandKey;
   label: string;
-  approxYears: number;
   isNeonatal: boolean;
   under3Months: boolean;
   under6Months: boolean;
 }
 
 export const AGE_BANDS: AgeBandOption[] = [
-  { key: 'rn', label: 'Recém-nascido (0–28 dias)', approxYears: 0.04, isNeonatal: true, under3Months: true, under6Months: true },
-  { key: '1-2m', label: '1–2 meses', approxYears: 0.15, isNeonatal: false, under3Months: true, under6Months: true },
-  { key: '3-5m', label: '3–5 meses', approxYears: 0.35, isNeonatal: false, under3Months: false, under6Months: true },
-  { key: '6-11m', label: '6–11 meses', approxYears: 0.75, isNeonatal: false, under3Months: false, under6Months: false },
-  { key: '1-2a', label: '1–2 anos', approxYears: 1.5, isNeonatal: false, under3Months: false, under6Months: false },
-  { key: '3-5a', label: '3–5 anos', approxYears: 4, isNeonatal: false, under3Months: false, under6Months: false },
-  { key: '6-11a', label: '6–11 anos', approxYears: 8, isNeonatal: false, under3Months: false, under6Months: false },
-  { key: '12a+', label: '≥ 12 anos', approxYears: 13, isNeonatal: false, under3Months: false, under6Months: false },
+  { key: 'rn', label: 'Recém-nascido (0–28 dias)', isNeonatal: true, under3Months: true, under6Months: true },
+  { key: '1-2m', label: '1–2 meses', isNeonatal: false, under3Months: true, under6Months: true },
+  { key: '3-5m', label: '3–5 meses', isNeonatal: false, under3Months: false, under6Months: true },
+  { key: '6-11m', label: '6–11 meses', isNeonatal: false, under3Months: false, under6Months: false },
+  { key: '1-2a', label: '1–2 anos', isNeonatal: false, under3Months: false, under6Months: false },
+  { key: '3-5a', label: '3–5 anos', isNeonatal: false, under3Months: false, under6Months: false },
+  { key: '6-11a', label: '6–11 anos', isNeonatal: false, under3Months: false, under6Months: false },
+  { key: '12a+', label: '≥ 12 anos', isNeonatal: false, under3Months: false, under6Months: false },
 ];
 
 export function getAgeBand(key: AgeBandKey): AgeBandOption {
-  return AGE_BANDS.find((a) => a.key === key) ?? AGE_BANDS[4];
+  const age = AGE_BANDS.find(a => a.key === key);
+  if (!age) throw new RangeError('Selecione a faixa etária.');
+  return age;
+}
+
+export function validWeight(kg: number) {
+  return Number.isFinite(kg) && kg >= 0.5 && kg <= 120;
+}
+
+export function parseWeight(input: string) {
+  const text = input.trim();
+  if (!/^\d+(?:[.,]\d{1,3})?$/.test(text)) return null;
+  const kg = Number(text.replace(',', '.'));
+  return validWeight(kg) ? kg : null;
+}
+
+export function formatWeight(kg: number) {
+  return kg.toLocaleString('pt-BR', { maximumFractionDigits: 3 });
 }
 
 export function formatPt(value: number, decimals = 1): string {
@@ -64,11 +80,16 @@ export function computePediatricDoses(
   ageKey: AgeBandKey,
   prefs: ConcentrationPrefs
 ): DrugDoseResult[] {
-  const kg = Math.max(0.5, Math.min(120, Number.isFinite(rawKg) ? rawKg : 10));
+  if (!validWeight(rawKg)) throw new RangeError('Informe um peso válido de 0,5 a 120 kg.');
+  const kg = rawKg;
   const age = getAgeBand(ageKey);
 
+  if (age.isNeonatal || kg < 3) return [];
+  if (!['250','400'].includes(prefs.amox) || !['50','100'].includes(prefs.ibu) || !['1','3'].includes(prefs.pred)) {
+    throw new RangeError('Confirme a concentração do frasco.');
+  }
   // Amoxicilina: ALWAYS calculate volume from the EXACT selected concentration
-  const amoxMgPerMl = prefs.amox === '400' ? 80 : 50; // 400mg/5mL = 80 mg/mL; 250mg/5mL = 50 mg/mL
+  const amoxMgPerMl = Number(prefs.amox) / 5; // 400mg/5mL = 80 mg/mL; 250mg/5mL = 50 mg/mL
   const amox50MgDose = Math.min(500, (kg * 50) / 3);
   const amox50Ml = amox50MgDose / amoxMgPerMl;
   const amox90MgDose = Math.min(1000, (kg * 90) / 2);
@@ -86,18 +107,12 @@ export function computePediatricDoses(
   const ceftri50 = Math.min(2000, Math.round(kg * 50));
   const ceftri100 = Math.min(4000, Math.round(kg * 100));
 
-  // Dipirona gotas 500 mg/mL (20 gotas/mL -> 25 mg/gota)
-  const dipironaMg = Math.min(1000, kg * 20);
-  const dipironaGts = Math.min(40, Math.round(dipironaMg / 25));
-
-  // Paracetamol gotas 200 mg/mL (20 gotas/mL -> 10 mg/gota)
-  const paraLowGts = Math.min(50, Math.round(Math.min(500, kg * 10) / 10));
-  const paraHighGts = Math.min(75, Math.round(Math.min(750, kg * 15) / 10));
-
-  // Ibuprofeno gotas: 100 mg/mL (10 mg/gt) OU 50 mg/mL (5 mg/gt)
-  const ibuMgPerDrop = prefs.ibu === '50' ? 5 : 10;
+  // SBP, Abordagem da febre aguda em pediatria, tabela de antitérmicos.
+  // Use mg/mL: the number of drops per mL depends on the actual product.
+  const dipironaMg = Math.min(1000, kg * 15);
+  const paraLow = Math.min(500, kg * 10);
+  const paraHigh = Math.min(750, kg * 15);
   const ibuMgDose = Math.min(400, kg * 10);
-  const ibuGts = Math.round(ibuMgDose / ibuMgPerDrop);
 
   // Ondansetrona VO/EV
   const ondaCap = kg < 40 ? 4 : 8;
@@ -119,19 +134,16 @@ export function computePediatricDoses(
   const adrRcpMg = adrRcpMl * 0.1;
 
   // Adrenalina Anafilaxia (1:1.000 pura -> 1 mg/mL)
-  const adrAnafMl = Math.min(0.5, kg * 0.01);
+  const adrAnafMl = kg * 0.01;
 
-  return [
+  const doses: DrugDoseResult[] = [
     {
       id: 'amox',
       category: 'Antibióticos',
       name: 'Amoxicilina suspensão oral',
       presentation: prefs.amox === '400' ? '400 mg / 5 mL (80 mg/mL)' : '250 mg / 5 mL (50 mg/mL)',
       primaryDose: `${formatPt(amox50Ml)} mL VO 8/8h`,
-      detail: `Dose padrão (50 mg/kg/dia): ${Math.round(amox50MgDose)} mg (${formatPt(amox50Ml)} mL) 8/8h • Dose alta / OMA / PAC (90 mg/kg/dia): ${Math.round(amox90MgDose)} mg (${formatPt(amox90Ml)} mL) 12/12h nesta mesma concentração (${prefs.amox} mg/5 mL).`,
-      warning: age.isNeonatal
-        ? 'Período neonatal (0–28d): usar esquema e intervalos específicos de Neonatologia.'
-        : undefined,
+      detail: `50 mg/kg/dia (teto aplicado de 500 mg/dose): ${Math.round(amox50MgDose)} mg (${formatPt(amox50Ml)} mL) 8/8h • Dose alta se indicada (90 mg/kg/dia, teto aplicado de 1.000 mg/dose): ${Math.round(amox90MgDose)} mg (${formatPt(amox90Ml)} mL) 12/12h nesta mesma concentração (${prefs.amox} mg/5 mL).`,
       concentrationOptions: [
         { id: '250', label: '250 mg/5 mL' },
         { id: '400', label: '400 mg/5 mL' },
@@ -156,9 +168,6 @@ export function computePediatricDoses(
       presentation: '200 mg / 5 mL (40 mg/mL)',
       primaryDose: `${formatPt(azitroMl)} mL VO 1x/dia`,
       detail: `10 mg/kg/dia (${Math.round(azitroMg)} mg/dia, máx 500 mg/dia) por 3 a 5 dias conforme indicação.`,
-      warning: age.isNeonatal
-        ? 'RN (< 28d): atenção ao risco de estenose hipertrófica de piloro — conferir indicação estrita.'
-        : undefined,
     },
     {
       id: 'ceftriaxona',
@@ -167,41 +176,33 @@ export function computePediatricDoses(
       presentation: 'EV ou IM',
       primaryDose: `${ceftri50} mg/dia`,
       detail: `Infecções habituais (50 mg/kg/dia, 1x/dia, máx 2 g/d): ${ceftri50} mg • Meningite / sepse (100 mg/kg/dia, 12/12h, máx 4 g/d): ${ceftri100} mg/dia.`,
-      warning: age.isNeonatal
-        ? 'CONTRAINDICADA EM RN (< 28d): risco de kernicterus e precipitação com cálcio — preferir Cefotaxima.'
-        : undefined,
     },
     {
       id: 'dipirona',
       category: 'Sintomáticos',
-      name: 'Dipirona gotas',
-      presentation: '500 mg / mL (25 mg/gota)',
-      primaryDose: `${dipironaGts} gotas VO 6/6h`,
-      detail: `~20 mg/kg/dose (${Math.round(dipironaMg)} mg/dose • máx 40 gotas = 1 g/dose).`,
-      warning:
-        age.under3Months || kg < 5
-          ? 'EVITAR em < 3 meses ou < 5 kg — preferir Paracetamol.'
-          : undefined,
+      name: 'Dipirona oral',
+      presentation: '500 mg/mL',
+      primaryDose: `${formatPt(dipironaMg / 500, 2)} mL VO por dose`,
+      detail: `15 mg/kg/dose (${formatPt(dipironaMg)} mg) a cada 6 a 8 h. Teto aplicado de 1 g/dose. Conferir o máximo da bula para peso e idade.`,
+      warning: age.under3Months || kg <= 5 ? 'Fora da referência usada para dipirona (a partir de 3 meses e acima de 5 kg).' : undefined,
     },
     {
       id: 'paracetamol',
       category: 'Sintomáticos',
-      name: 'Paracetamol gotas',
-      presentation: '200 mg / mL (10 mg/gota)',
-      primaryDose: `${paraLowGts}–${paraHighGts} gotas VO 6/6h`,
-      detail: `10–15 mg/kg/dose (máx 750 mg/dose e máx 75 mg/kg/dia; até 5 doses/dia).`,
-      warning: age.isNeonatal
-        ? 'RN (< 28d): conferir intervalo estendido (6/6h–8/8h) e dose máxima neonatal.'
-        : undefined,
+      name: 'Paracetamol oral',
+      presentation: '200 mg/mL',
+      primaryDose: `${formatPt(paraLow / 200, 2)}–${formatPt(paraHigh / 200, 2)} mL VO por dose`,
+      detail: `10–15 mg/kg/dose (${formatPt(paraLow)}–${formatPt(paraHigh)} mg) a cada 6 h. Teto aplicado de 750 mg/dose. Confira a dose máxima diária e a apresentação.`,
+      warning: kg <= 3 ? 'Peso fora da referência utilizada. Conferir o protocolo da unidade.' : undefined,
     },
     {
       id: 'ibuprofeno',
       category: 'Sintomáticos',
-      name: 'Ibuprofeno gotas',
-      presentation: prefs.ibu === '50' ? '50 mg / mL (5 mg/gota)' : '100 mg / mL (10 mg/gota)',
-      primaryDose: `${ibuGts} gotas VO 6/6h–8/8h`,
-      detail: `10 mg/kg/dose (${Math.round(ibuMgDose)} mg/dose, máx 400 mg/dose) na concentração ${prefs.ibu} mg/mL. Evitar em suspeita de dengue ou desidratação.`,
-      warning: age.under6Months ? 'CONTRAINDICADO em < 6 meses (risco renal e GI).' : undefined,
+      name: 'Ibuprofeno oral',
+      presentation: `${prefs.ibu} mg/mL`,
+      primaryDose: `${formatPt(ibuMgDose / Number(prefs.ibu), 2)} mL VO por dose`,
+      detail: `10 mg/kg/dose (${formatPt(ibuMgDose)} mg) a cada 6 a 8 h. Teto aplicado de 400 mg/dose. Confira o máximo da bula. Evitar em suspeita de dengue ou desidratação.`,
+      warning: age.under6Months || kg <= 5 ? 'Fora da referência usada para ibuprofeno (a partir de 6 meses e acima de 5 kg).' : undefined,
       concentrationOptions: [
         { id: '100', label: '100 mg/mL' },
         { id: '50', label: '50 mg/mL' },
@@ -250,7 +251,7 @@ export function computePediatricDoses(
       id: 'adrenalina_rcp',
       category: 'Emergência',
       name: 'Adrenalina RCP (1:10.000)',
-      presentation: '1 mL adrenalina + 9 mL SF 0,9%',
+      presentation: '0,1 mg/mL após diluição de 1 mL de adrenalina 1 mg/mL em 9 mL de SF 0,9%',
       primaryDose: `${formatPt(adrRcpMl)} mL IV/IO`,
       detail: `0,01 mg/kg (${formatPt(adrRcpMg, 2)} mg = 0,1 mL/kg da 1:10.000) a cada 3–5 min • Máx 10 mL (1 mg).`,
     },
@@ -258,11 +259,14 @@ export function computePediatricDoses(
       id: 'adrenalina_anafilaxia',
       category: 'Emergência',
       name: 'Adrenalina Anafilaxia (1:1.000)',
-      presentation: 'Pura — IM vasto lateral da coxa',
-      primaryDose: `${formatPt(adrAnafMl, 2)} mL IM`,
-      detail: `0,01 mg/kg (0,01 mL/kg pura) • Máx 0,5 mL • Repetir em 5–15 min se necessário.`,
+      presentation: '1 mg/mL sem diluir — IM vasto lateral da coxa',
+      primaryDose: adrAnafMl <= 0.3 ? `${formatPt(adrAnafMl, 3)} mL IM` : 'Ver limites por estágio puberal',
+      detail: `0,01 mg/kg IM. Pré-púberes até 0,3 mg (${formatPt(Math.min(0.3, adrAnafMl), 3)} mL para este peso). Adolescentes até 0,5 mg (${formatPt(Math.min(0.5, adrAnafMl), 3)} mL para este peso). Considerar repetição em 5–15 min conforme resposta e protocolo.`,
     },
   ];
+  return doses.map(d => d.warning
+    ? { ...d, primaryDose: 'Cálculo bloqueado', detail: 'Consultar protocolo específico para a idade e o peso.' }
+    : d);
 }
 
 export interface HydrationResult {
@@ -274,7 +278,6 @@ export interface HydrationResult {
   formulaNote: string;
   planoBMinMl: number;
   planoBMaxMl: number;
-  expansionMl: number;
 }
 
 /**
@@ -282,10 +285,10 @@ export interface HydrationResult {
  * Holliday-Segar MUST NOT be applied to newborns (0–28 days) or < 3 kg.
  */
 export function computeHydration(rawKg: number, ageKey: AgeBandKey): HydrationResult {
-  const kg = Math.max(0.5, Math.min(120, Number.isFinite(rawKg) ? rawKg : 10));
+  if (!validWeight(rawKg)) throw new RangeError('Informe um peso válido de 0,5 a 120 kg.');
+  const kg = rawKg;
   const age = getAgeBand(ageKey);
 
-  const expansionMl = Math.min(1000, Math.round(kg * 20));
   const planoBMinMl = Math.round(kg * 50);
   const planoBMaxMl = Math.round(kg * 100);
 
@@ -298,9 +301,8 @@ export function computeHydration(rawKg: number, ageKey: AgeBandKey): HydrationRe
       hourlyMl: 0,
       macroDropsPerMin: 0,
       formulaNote: '',
-      planoBMinMl,
-      planoBMaxMl,
-      expansionMl: Math.round(kg * 10), // Neonatal bolus is typically 10 mL/kg
+      planoBMinMl: 0,
+      planoBMaxMl: 0,
     };
   }
 
@@ -308,13 +310,13 @@ export function computeHydration(rawKg: number, ageKey: AgeBandKey): HydrationRe
   let formulaNote = '';
   if (kg <= 10) {
     dailyMl = kg * 100;
-    formulaNote = `${formatPt(kg)} kg × 100 mL/kg = ${Math.round(dailyMl)} mL/24h.`;
+    formulaNote = `${formatWeight(kg)} kg × 100 mL/kg = ${Math.round(dailyMl)} mL/24h.`;
   } else if (kg <= 20) {
     dailyMl = 1000 + (kg - 10) * 50;
-    formulaNote = `1.000 mL (10 kg) + (${formatPt(kg - 10)} kg × 50 mL) = ${Math.round(dailyMl)} mL/24h.`;
+    formulaNote = `1.000 mL (10 kg) + (${formatWeight(kg - 10)} kg × 50 mL) = ${Math.round(dailyMl)} mL/24h.`;
   } else {
     dailyMl = 1500 + (kg - 20) * 20;
-    formulaNote = `1.500 mL (20 kg) + (${formatPt(kg - 20)} kg × 20 mL) = ${Math.round(dailyMl)} mL/24h.`;
+    formulaNote = `1.500 mL (20 kg) + (${formatWeight(kg - 20)} kg × 20 mL) = ${Math.round(dailyMl)} mL/24h.`;
   }
 
   const hourlyMl = dailyMl / 24;
@@ -326,7 +328,6 @@ export function computeHydration(rawKg: number, ageKey: AgeBandKey): HydrationRe
     formulaNote,
     planoBMinMl,
     planoBMaxMl,
-    expansionMl,
   };
 }
 
@@ -433,7 +434,7 @@ export const CLINICAL_SCORES: ClinicalScoreDefinition[] = [
     id: 'wdf',
     shortName: 'Wood-Downes-Ferrés',
     title: 'Wood-Downes Modificado por Ferrés — Bronquiolite / BVA',
-    subtitle: 'Pontuação total de 0 a 14 pontos (1–3 leve • 4–7 moderada • 8–14 grave)',
+    subtitle: 'De 1 a 3 leve, 4 a 7 moderada e 8 a 14 grave. Para FR de exatamente 30 irpm ou FC de 120 bpm, verifique os critérios do protocolo local antes de pontuar.',
     criteria: [
       {
         id: 'wheeze',
@@ -493,6 +494,9 @@ export const CLINICAL_SCORES: ClinicalScoreDefinition[] = [
       },
     ],
     interpret: (total) => {
+      if (total === 0) {
+        return { severity: 'ok', title: 'Sem pontos nos critérios (0/14)', conduct: 'Interpretar junto ao exame clínico e à evolução.' };
+      }
       if (total <= 3) {
         return {
           severity: 'ok',
@@ -582,7 +586,7 @@ export const CLINICAL_SCORES: ClinicalScoreDefinition[] = [
           severity: 'ok',
           title: `Desconforto Leve (${total}/10)`,
           conduct:
-            'Reavaliar seriamente a cada 30–60 min, acompanhar SatO2, temperatura, glicemia e etiologia.',
+            'Reavaliar de forma seriada a cada 30–60 min, acompanhar SatO2, temperatura, glicemia e etiologia.',
         };
       }
       if (total <= 6) {
@@ -612,7 +616,7 @@ export const CLINICAL_SCORES: ClinicalScoreDefinition[] = [
         label: 'Frequência cardíaca',
         options: [
           { label: 'Ausente (0)', points: 0 },
-          { label: '< 100 bpm (1)', points: 1 },
+          { label: '1 a 99 bpm (1)', points: 1 },
           { label: '≥ 100 bpm (2)', points: 2 },
         ],
       },
@@ -654,27 +658,11 @@ export const CLINICAL_SCORES: ClinicalScoreDefinition[] = [
       },
     ],
     interpret: (total) => {
-      if (total >= 8) {
-        return {
-          severity: 'ok',
-          title: `Boa vitalidade (${total}/10)`,
-          conduct:
-            'Regra SBP: o Apgar NÃO decide início de reanimação (que é guiada nos primeiros segundos por respiração/tônus e FC) e NÃO faz diagnóstico isolado de asfixia perinatal.',
-        };
-      }
-      if (total >= 4) {
-        return {
-          severity: 'warn',
-          title: `Vitalidade reduzida / atenção à adaptação (${total}/10)`,
-          conduct:
-            'Avaliar resposta às manobras de reanimação neonatal (SBP). Se Apgar < 7 no 5º min, repetir a cada 5 min até 20 min. Atenção: Apgar isolado NÃO define diagnóstico de asfixia perinatal.',
-        };
-      }
+      const label = total >= 7 ? 'Faixa tranquilizadora' : total >= 4 ? 'Pontuação reduzida' : 'Pontuação muito baixa';
       return {
-        severity: 'danger',
-        title: `Vitalidade gravemente comprometida (${total}/10)`,
-        conduct:
-          'Seguir rigorosamente o fluxograma de Reanimação Neonatal (SBP) baseado em FC e respiração; se < 7 no 5º min, repetir a cada 5 min até 20 min. Diagnóstico de asfixia requer critérios clínicos + gasometria de cordão.',
+        severity: total >= 7 ? 'ok' : total >= 4 ? 'warn' : 'danger',
+        title: `${label} no 5º minuto (${total}/10)`,
+        conduct: 'O Apgar não decide o início da reanimação e não diagnostica isoladamente asfixia perinatal. Seguir o fluxograma de Reanimação Neonatal (SBP). Se abaixo de 7 no 5º minuto, repetir a cada 5 minutos até 20 minutos.',
       };
     },
   },
@@ -776,7 +764,7 @@ export const PNI_2026_MILESTONES: PniMilestone[] = [
     vaccines: [
       'Penta — 2ª dose',
       'VIP (Polio inativada) — 2ª dose',
-      'Pneumocócica 20 (VPC20) — 2ª dose',
+      'Pneumocócica 20 (VPC20) — esquema 2+1. Na fase de transição, o PNI prevê VPC10 na 2ª dose aos 4 meses e VPC20 no reforço. Conferir a orientação local.',
       'Rotavírus (VORH) — 2ª dose',
     ],
     devNote: 'Sustento cefálico firme, leva objetos à boca, ri alto.',
@@ -790,12 +778,17 @@ export const PNI_2026_MILESTONES: PniMilestone[] = [
   },
   {
     age: '6 meses',
-    vaccines: ['Penta — 3ª dose', 'VIP (Polio inativada) — 3ª dose', 'Influenza (campanha anual ≥ 6m)', 'COVID-19 (conforme esquema vigente MS)'],
+    vaccines: ['Penta — 3ª dose', 'VIP (Polio inativada) — 3ª dose', 'Influenza anual até 5 anos, 11 meses e 29 dias. Na primeira vacinação, duas doses com 30 dias de intervalo.', 'Covid-19 — 1ª dose (Comirnaty)'],
     devNote: 'Início da introdução alimentar oportuna; senta com apoio e transfere objetos entre as mãos.',
   },
   {
+    age: '7 meses',
+    vaccines: ['Covid-19 — 2ª dose (Comirnaty)'],
+    devNote: '',
+  },
+  {
     age: '9 meses',
-    vaccines: ['Febre Amarela — 1ª dose'],
+    vaccines: ['Febre Amarela — 1ª dose', 'Covid-19 — 3ª dose (Comirnaty)'],
     devNote: 'Senta sem apoio, inicia pinça inferior, estranha desconhecidos, balbucia sílabas.',
   },
   {
@@ -814,13 +807,14 @@ export const PNI_2026_MILESTONES: PniMilestone[] = [
       'DTP — 1º reforço',
       'VIP (Polio inativada) — reforço (esquema 100% VIP, sem VOP gotinha na rotina)',
       'Hepatite A — dose única',
-      'Tetra Viral (SCR + Varicela) — dose única',
+      'Tríplice viral (SCR) — 2ª dose',
+      'Varicela — 1ª dose. Tetraviral se indisponível a varicela monovalente.',
     ],
     devNote: 'Anda sozinho com mais segurança, aponta o que deseja, fala algumas palavras isoladas.',
   },
   {
     age: '4 anos',
-    vaccines: ['DTP — 2º reforço', 'Febre Amarela — reforço', 'Varicela — 2ª dose'],
+    vaccines: ['DTP — 2º reforço', 'VIP (Polio inativada) — 2º reforço', 'Febre Amarela — reforço', 'Varicela — 2ª dose'],
     devNote: 'Forma frases completas, brinca com outras crianças, veste-se com pouca ajuda.',
   },
 ];

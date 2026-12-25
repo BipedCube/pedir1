@@ -15,6 +15,8 @@ import {
   computeHydration,
   computePediatricDoses,
   formatPt,
+  formatWeight,
+  parseWeight,
   getAgeBand,
   type AgeBandKey,
   type ClinicalScoreDefinition,
@@ -40,23 +42,11 @@ const WEIGHT_PRESETS: { label: string; kg: number; age: AgeBandKey }[] = [
   { label: '8a • 26 kg', kg: 26, age: '6-11a' },
 ];
 
-function buildDefaultScoreValues(): Record<ClinicalScoreDefinition['id'], Record<string, number>> {
-  const out = {} as Record<ClinicalScoreDefinition['id'], Record<string, number>>;
-  for (const score of CLINICAL_SCORES) {
-    const map: Record<string, number> = {};
-    for (const c of score.criteria) {
-      map[c.id] = c.options[0]?.points ?? 0;
-    }
-    out[score.id] = map;
-  }
-  return out;
-}
-
 export function ClinicalPocketScreen() {
   // Always opens directly on "doses" — never blank
   const [subTab, setSubTab] = useState<PocketTab>('doses');
-  const [weightInput, setWeightInput] = useState('12');
-  const [ageKey, setAgeKey] = useState<AgeBandKey>('1-2a');
+  const [weightInput, setWeightInput] = useState('');
+  const [ageKey, setAgeKey] = useState<AgeBandKey | ''>('');
   const [doseCategory, setDoseCategory] = useState<DrugCategory>('Todas');
   const [doseSearch, setDoseSearch] = useState('');
   const [concPrefs, setConcPrefs] = useState<ConcentrationPrefs>({
@@ -65,20 +55,13 @@ export function ClinicalPocketScreen() {
     pred: '3',
   });
   const [activeScoreId, setActiveScoreId] = useState<ClinicalScoreDefinition['id']>('westley');
-  const [scoreValues, setScoreValues] = useState(buildDefaultScoreValues);
+  const [scoreValues, setScoreValues] = useState<Record<string, Record<string, number>>>({});
   const [vaccineFilter, setVaccineFilter] = useState('');
 
-  const parsedKg = useMemo(() => {
-    const normalized = weightInput.replace(',', '.').trim();
-    const num = Number.parseFloat(normalized);
-    if (!Number.isFinite(num) || num <= 0) return 10;
-    return Math.min(120, Math.max(0.5, num));
-  }, [weightInput]);
-
-  const ageBand = useMemo(() => getAgeBand(ageKey), [ageKey]);
-
+  const parsedKg = parseWeight(weightInput);
+  const ageBand = ageKey ? getAgeBand(ageKey) : null;
   const doses = useMemo(
-    () => computePediatricDoses(parsedKg, ageKey, concPrefs),
+    () => parsedKg !== null && ageKey ? computePediatricDoses(parsedKg, ageKey, concPrefs) : [],
     [parsedKg, ageKey, concPrefs]
   );
 
@@ -95,22 +78,21 @@ export function ClinicalPocketScreen() {
     });
   }, [doses, doseCategory, doseSearch]);
 
-  const hydration = useMemo(() => computeHydration(parsedKg, ageKey), [parsedKg, ageKey]);
+  const hydration = useMemo(
+    () => parsedKg !== null && ageKey ? computeHydration(parsedKg, ageKey) : null,
+    [parsedKg, ageKey]
+  );
 
   const activeScore = useMemo(
     () => CLINICAL_SCORES.find((s) => s.id === activeScoreId) ?? CLINICAL_SCORES[0],
     [activeScoreId]
   );
 
-  const activeScoreTotal = useMemo(() => {
-    const currentMap = scoreValues[activeScore.id] ?? {};
-    return activeScore.criteria.reduce((sum, crit) => sum + (currentMap[crit.id] ?? 0), 0);
-  }, [activeScore, scoreValues]);
-
-  const activeScoreResult = useMemo(
-    () => activeScore.interpret(activeScoreTotal),
-    [activeScore, activeScoreTotal]
-  );
+  const answers = scoreValues[activeScore.id] ?? {};
+  const completed = activeScore.criteria.filter(c => answers[c.id] !== undefined);
+  const activeScoreTotal = completed.reduce((sum, crit) => sum + answers[crit.id], 0);
+  const activeScoreResult = completed.length === activeScore.criteria.length
+    ? activeScore.interpret(activeScoreTotal) : null;
 
   const filteredMilestones = useMemo(() => {
     const q = vaccineFilter.trim().toLowerCase();
@@ -144,22 +126,8 @@ export function ClinicalPocketScreen() {
   };
 
   const handleResetActiveScore = () => {
-    const defaults: Record<string, number> = {};
-    for (const c of activeScore.criteria) {
-      defaults[c.id] = c.options[0]?.points ?? 0;
-    }
-    setScoreValues((prev) => ({
-      ...prev,
-      [activeScore.id]: defaults,
-    }));
+    setScoreValues(prev => ({ ...prev, [activeScore.id]: {} }));
   };
-
-  // PALS quick airway/defib numbers
-  const palsTotUncuffed = ageBand.approxYears >= 1 ? formatPt(ageBand.approxYears / 4 + 4) : '3,0–3,5';
-  const palsTotCuffed = ageBand.approxYears >= 1 ? formatPt(ageBand.approxYears / 4 + 3.5) : '3,0';
-  const defibFirst = Math.min(200, Math.round(parsedKg * 2));
-  const defibNext = Math.min(360, Math.round(parsedKg * 4));
-  const sg10Bolus = Math.round(parsedKg * 2);
 
   return (
     <section className="page-section">
@@ -167,7 +135,7 @@ export function ClinicalPocketScreen() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Plantão Clínico</h1>
-          <p className="page-sub">
+          <p className="page-subtitle">
             Doses por peso, hidratação, escores pediátricos e calendário PNI 2026 com travas de segurança.
           </p>
         </div>
@@ -236,11 +204,11 @@ export function ClinicalPocketScreen() {
               </label>
               <input
                 id="patient-weight"
-                type="number"
+                type="text"
                 inputMode="decimal"
-                step="0.1"
-                min="0.5"
-                max="120"
+                autoComplete="off"
+                placeholder="Ex. 12,5"
+                aria-invalid={Boolean(weightInput && parsedKg === null)}
                 className="input mono"
                 value={weightInput}
                 onChange={(e) => setWeightInput(e.target.value)}
@@ -257,6 +225,7 @@ export function ClinicalPocketScreen() {
                 value={ageKey}
                 onChange={(e) => setAgeKey(e.target.value as AgeBandKey)}
               >
+                <option value="">Selecione a faixa etária</option>
                 {AGE_BANDS.map((band) => (
                   <option key={band.key} value={band.key}>
                     {band.label}
@@ -266,6 +235,7 @@ export function ClinicalPocketScreen() {
             </div>
           </div>
 
+          <div className="muted">Exemplos para estudo</div>
           <div className="pills-row" aria-label="Atalhos rápidos de peso">
             {WEIGHT_PRESETS.map((p) => (
               <button
@@ -284,8 +254,18 @@ export function ClinicalPocketScreen() {
         </div>
       )}
 
-      {/* ==================== TAB 1: DOSES ==================== */}
-      {subTab === 'doses' && (
+      {(subTab === 'doses' || subTab === 'fluids') && !hydration && (
+        <div className="card card-compact" role="status">
+          Informe um peso de 0,5 a 120 kg e selecione a faixa etária para liberar os cálculos.
+        </div>
+      )}
+      {subTab === 'doses' && hydration && !hydration.applicable && (
+        <div className="clinical-alert-danger" role="alert">
+          Doses gerais e PALS bloqueados para recém-nascidos e pesos abaixo de 3 kg. Consulte o protocolo específico.
+        </div>
+      )}
+      {subTab === 'doses' && hydration?.applicable && parsedKg !== null && ageBand && (
+
         <div className="stack-md">
           <div className="card card-compact stack-sm">
             <div style={{ position: 'relative' }}>
@@ -319,6 +299,10 @@ export function ClinicalPocketScreen() {
             </div>
           </div>
 
+          <div className="plan-caption">
+            Cálculos para <strong>{formatWeight(parsedKg)} kg · {ageBand.label}</strong>. Confira os mg/mL do frasco.
+            Use um dosador graduado apropriado. A quantidade de gotas por mL varia entre produtos.
+          </div>
           <div className="stack-sm">
             {filteredDoses.map((drug) => (
               <div key={drug.id} className="card card-compact stack-sm">
@@ -352,6 +336,7 @@ export function ClinicalPocketScreen() {
                         className="pill-btn"
                         style={{ padding: '4px 10px', fontSize: 12 }}
                         data-active={drug.selectedConcentrationId === opt.id}
+                        aria-pressed={drug.selectedConcentrationId === opt.id}
                         onClick={() => handleConcentrationChange(drug.id, opt.id)}
                       >
                         {opt.label}
@@ -383,16 +368,16 @@ export function ClinicalPocketScreen() {
           {/* Quick PALS Reference Strip */}
           <div className="card card-compact stack-sm">
             <div className="row-between">
-              <h2 className="card-title">Referência Rápida PALS ({formatPt(parsedKg)} kg)</h2>
+              <h2 className="card-title">Referência Rápida PALS ({formatWeight(parsedKg)} kg)</h2>
               <span className="badge badge-muted">{ageBand.label}</span>
             </div>
             <div className="pals-grid">
               <div className="card-subtle">
                 <div className="muted" style={{ fontSize: 11 }}>
-                  TOT com cuff / sem cuff
+                  Estimativa de TOT com cuff (≥ 2 anos)
                 </div>
                 <div className="mono" style={{ fontWeight: 700, fontSize: 14, marginTop: 2 }}>
-                  {palsTotCuffed} / {palsTotUncuffed} mm
+                  3,5 + idade em anos ÷ 4 (mm)
                 </div>
               </div>
               <div className="card-subtle">
@@ -400,7 +385,7 @@ export function ClinicalPocketScreen() {
                   Desfibrilação (FV/TVsp)
                 </div>
                 <div className="mono" style={{ fontWeight: 700, fontSize: 14, marginTop: 2 }}>
-                  {defibFirst} J → {defibNext} J
+                  {Math.min(200, Math.round(parsedKg * 2))} J → {Math.min(360, Math.round(parsedKg * 4))} J
                 </div>
               </div>
               <div className="card-subtle">
@@ -408,7 +393,7 @@ export function ClinicalPocketScreen() {
                   Hipoglicemia (SG 10%)
                 </div>
                 <div className="mono" style={{ fontWeight: 700, fontSize: 14, marginTop: 2 }}>
-                  {sg10Bolus} mL IV (2 mL/kg)
+                  {formatPt(parsedKg * 2)} mL IV (2 mL/kg)
                 </div>
               </div>
             </div>
@@ -417,7 +402,7 @@ export function ClinicalPocketScreen() {
       )}
 
       {/* ==================== TAB 2: HIDRATAÇÃO ==================== */}
-      {subTab === 'fluids' && (
+      {subTab === 'fluids' && parsedKg !== null && hydration && (
         <div className="stack-md">
           <div className="card stack-md">
             <div className="row-between">
@@ -427,7 +412,7 @@ export function ClinicalPocketScreen() {
                   Regra 100 / 50 / 20 mL/kg/dia para crianças &gt; 28 dias de vida
                 </p>
               </div>
-              <span className="badge badge-brand mono">{formatPt(parsedKg)} kg</span>
+              <span className="badge badge-brand mono">{formatWeight(parsedKg)} kg</span>
             </div>
 
             {!hydration.applicable ? (
@@ -481,7 +466,7 @@ export function ClinicalPocketScreen() {
             )}
           </div>
 
-          <div className="grid-2">
+          {hydration.applicable && <div className="grid-2">
             <div className="card card-compact stack-sm">
               <div className="row-between">
                 <h3 className="card-title">Plano B (MS) — Reidratação Oral</h3>
@@ -491,28 +476,25 @@ export function ClinicalPocketScreen() {
                 {hydration.planoBMinMl} – {hydration.planoBMaxMl} mL de SRO
               </div>
               <p className="muted" style={{ margin: 0, fontSize: 12, lineHeight: 1.5 }}>
-                50–100 mL/kg em 4–6 horas na unidade de saúde com reavaliação periódica. Manter aleitamento
-                materno e associar Zinco VO por 10–14 dias (10 mg/dia se &lt; 6m; 20 mg/dia se ≥ 6m).
+                Orientação inicial de 50–100 mL/kg em 4–6 horas na unidade de saúde. Reavaliar com frequência e manter o aleitamento.
               </p>
             </div>
-
             <div className="card card-compact stack-sm">
-              <div className="row-between">
-                <h3 className="card-title">
-                  {ageBand.isNeonatal ? 'Expansão Neonatal' : 'Expansão Volêmica (Choque / Plano C)'}
-                </h3>
-                <span className="badge badge-warn">{ageBand.isNeonatal ? '10 mL/kg' : '20 mL/kg'}</span>
-              </div>
-              <div className="mono" style={{ fontSize: 20, fontWeight: 800 }}>
-                {hydration.expansionMl} mL de SF 0,9%
-              </div>
-              <p className="muted" style={{ margin: 0, fontSize: 12, lineHeight: 1.5 }}>
-                {ageBand.isNeonatal
-                  ? 'Em RN, expansões usuais são de 10 mL/kg de SF 0,9% em 10–20 min com reavaliação cuidadosa de perfusão, FC e congestão.'
-                  : 'Bolus de 20 mL/kg de cristaloide isotônico (SF 0,9% ou RL), reavaliando perfusão, FC, fígado e ausculta pulmonar após cada etapa.'}
+              <h3 className="card-title">Plano C (MS) · Desidratação grave por diarreia</h3>
+              <p className="plan-caption">
+                Expansão em unidade de saúde ou hospital com SF 0,9% ou Ringer lactato. Avaliar cardiopatia grave e condições especiais antes de aplicar o esquema.
               </p>
+              <div className="card-subtle stack-sm">
+                <strong>Menores de 1 ano</strong>
+                <span>30 mL/kg em 1 h e 70 mL/kg nas 5 h seguintes.</span>
+                <strong>A partir de 1 ano</strong>
+                <span>30 mL/kg em 30 min e 70 mL/kg nas 2 h 30 seguintes.</span>
+              </div>
+              <div className="clinical-alert-warn">
+                Para menores de 5 anos com cardiopatia grave, o MS orienta iniciar com 10 mL/kg. Consulte o protocolo completo para reavaliação, manutenção e reposição.
+              </div>
             </div>
-          </div>
+          </div>}
         </div>
       )}
 
@@ -546,12 +528,14 @@ export function ClinicalPocketScreen() {
                 className="btn btn-secondary btn-sm"
                 onClick={handleResetActiveScore}
               >
-                <RotateCcw size={13} /> Zerar
+                <RotateCcw size={13} /> Limpar
               </button>
             </div>
 
-            {/* Result summary pinned at top for fast bedside reading */}
-            <div
+            {activeScore.id === 'apgar' && !activeScoreResult && (
+              <div className="clinical-alert-warn">O Apgar não orienta o início da reanimação nem confirma asfixia perinatal isoladamente.</div>
+            )}
+            {activeScoreResult ? <div role="status"
               className={
                 activeScoreResult.severity === 'danger'
                   ? 'clinical-alert-danger'
@@ -569,12 +553,16 @@ export function ClinicalPocketScreen() {
                 </div>
                 <div style={{ fontSize: 13, lineHeight: 1.5 }}>{activeScoreResult.conduct}</div>
               </div>
-            </div>
+            </div> : (
+              <div className="card-subtle" role="status">
+                {completed.length} de {activeScore.criteria.length} critérios preenchidos. Selecione uma opção em cada item para ver o resultado.
+              </div>
+            )}
 
             {/* Interactive criteria */}
             <div className="stack-md">
               {activeScore.criteria.map((crit) => {
-                const selectedVal = scoreValues[activeScore.id]?.[crit.id] ?? crit.options[0]?.points ?? 0;
+                const selectedVal = answers[crit.id];
                 return (
                   <div key={crit.id} className="stack-sm">
                     <div className="field-label">{crit.label}</div>
@@ -585,6 +573,7 @@ export function ClinicalPocketScreen() {
                           type="button"
                           className="score-opt-btn"
                           data-active={selectedVal === opt.points}
+                          aria-pressed={selectedVal === opt.points}
                           onClick={() => handleSelectScoreOption(crit.id, opt.points)}
                         >
                           {opt.label}
@@ -642,14 +631,23 @@ export function ClinicalPocketScreen() {
                   </div>
                 )}
 
-                <div className="muted" style={{ fontSize: 12 }}>
+                {m.devNote && <div className="muted" style={{ fontSize: 12 }}>
                   <strong>Puericultura / Marcos:</strong> {m.devNote}
-                </div>
+                </div>}
               </div>
             ))}
           </div>
         </div>
       )}
+      <details className="planner-details">
+        <summary>Referências para conferir online</summary>
+        <div className="stack-sm">
+          <a href="https://www.gov.br/saude/pt-br/vacinacao/calendario" target="_blank" rel="noreferrer">Ministério da Saúde · Calendário de vacinação</a>
+          <a href="https://www.sbp.com.br/especiais/reanimacao/" target="_blank" rel="noreferrer">SBP · Reanimação neonatal</a>
+          <a href="https://www.sbp.com.br/fileadmin/user_upload/sbp/2025/maio/15/24896e-DC_-Abordag_Febre_Aguda_em_Pediatria_e_Reflexoes_DIGITAL.pdf" target="_blank" rel="noreferrer">SBP · Abordagem da febre aguda</a>
+          <a href="https://www.gov.br/saude/pt-br/centrais-de-conteudo/publicacoes/svsa/doencas-diarreicas-agudas/manejo-do-paciente-com-diarreia-avaliacao-do-estado-de-hidratacao-do-paciente-arquivo-com-marcas-de-corte" target="_blank" rel="noreferrer">Ministério da Saúde · Manejo da diarreia</a>
+        </div>
+      </details>
     </section>
   );
 }

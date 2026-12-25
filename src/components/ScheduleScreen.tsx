@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import {
+  CalendarCheck,
   CalendarDays,
   Check,
   Play,
   Plus,
-  RotateCcw,
   Stethoscope,
   Trash2,
 } from 'lucide-react';
@@ -18,17 +18,15 @@ import {
   type WeekdayKey,
 } from '../types';
 
+import { dateOfDay, shortDate, weekday, type BlockPlan, type ReviewPlan } from '../lib/studyPlan';
+
 interface ScheduleScreenProps {
+  plan: BlockPlan;
+  reviews: ReviewPlan;
   schedule: ScheduleState;
-  onSaveSchedule: (next: ScheduleState) => Promise<void>;
+  onSaveSchedule: (next: ScheduleState) => Promise<boolean>;
   onToggleBlock: (blockId: string) => Promise<void>;
   onGoStudy: () => void;
-}
-
-function getTodayWeekdayKey(): WeekdayKey {
-  const day = new Date().getDay(); // 0=Sun..6=Sat
-  const map: WeekdayKey[] = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab'];
-  return map[day] ?? 'seg';
 }
 
 const DAY_MODE_INFO: Record<DayMode, { label: string; hint: string; badgeClass: string }> = {
@@ -53,11 +51,13 @@ const DURATION_PRESETS = ['15 min', '30 min', '45 min', '60 min', '12h'];
 
 export function ScheduleScreen({
   schedule,
+  plan,
+  reviews,
   onSaveSchedule,
   onToggleBlock,
   onGoStudy,
 }: ScheduleScreenProps) {
-  const [todayKey] = useState<WeekdayKey>(() => getTodayWeekdayKey());
+  const todayKey = weekday(plan.today);
   const [selectedDay, setSelectedDay] = useState<WeekdayKey>(todayKey);
   const [newTitle, setNewTitle] = useState('');
   const [newCategory, setNewCategory] = useState<ScheduleCategory>('Revisão FSRS');
@@ -73,12 +73,9 @@ export function ScheduleScreen({
     [schedule.blocks, selectedDay]
   );
 
-  const weekStats = useMemo(() => {
-    const total = schedule.blocks.length;
-    const done = schedule.blocks.filter((b) => b.done).length;
-    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-    return { total, done, pct };
-  }, [schedule.blocks]);
+  const selectedDate = dateOfDay(plan.today, selectedDay);
+  const assigned = plan.recovery.filter(r => r.date === selectedDate);
+  const scheduledDates = new Map(plan.recovery.map(r => [r.block.id, r.date]));
 
   const currentMode = schedule.dayModes[selectedDay] ?? 'study';
 
@@ -99,64 +96,90 @@ export function ScheduleScreen({
       category: newCategory,
       duration: newDuration.trim() || '20 min',
       done: false,
+      startsOn: plan.today,
     };
-    await onSaveSchedule({
+    const saved = await onSaveSchedule({
       ...schedule,
       blocks: [...schedule.blocks, block],
     });
-    setNewTitle('');
+    if (saved) setNewTitle('');
   };
 
   const handleDeleteBlock = async (id: string) => {
+    if (!window.confirm('Excluir este bloco da rotina semanal? As pendências das semanas anteriores serão mantidas.')) return;
     await onSaveSchedule({
       ...schedule,
       blocks: schedule.blocks.filter((b) => b.id !== id),
     });
   };
 
-  const handleResetWeek = async () => {
-    await onSaveSchedule({
-      ...schedule,
-      blocks: schedule.blocks.map((b) => ({ ...b, done: false })),
-    });
-  };
-
   return (
     <section className="page-section">
-      {/* Header */}
       <div className="page-header">
         <div>
           <h1 className="page-title">Cronograma</h1>
-          <p className="page-sub">
-            Organize plantões e blocos curtos de estudo da semana — cada bloco concluído rende +15 XP.
+          <p className="page-subtitle">
+            Semana de {shortDate(dateOfDay(plan.today, 'seg'))} a {shortDate(dateOfDay(plan.today, 'dom'))} · Renovação automática
           </p>
         </div>
-
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => void handleResetWeek()}>
-          <RotateCcw size={13} /> Nova semana
+        <button type="button" className="btn btn-secondary btn-sm" onClick={onGoStudy}>
+          <Play size={14} /> {reviews.mode === 'off' ? 'Revisão opcional' : 'Cards de hoje'} · {reviews.completed}/{reviews.target}
         </button>
       </div>
 
-      {/* Weekly Progress Card */}
-      <div className="card card-compact stack-sm">
+      <section className="card card-compact stack-sm" aria-label="Aproveitamento da agenda">
         <div className="row-between">
           <div className="row-gap">
-            <CalendarDays size={16} style={{ color: 'var(--brand-link)' }} />
-            <strong style={{ fontSize: 14 }}>Progresso da semana</strong>
+            <CalendarDays size={17} style={{ color: 'var(--brand-link)' }} />
+            <h2 className="card-title">Aproveitamento até hoje</h2>
           </div>
-          <span className="badge badge-brand mono">
-            {weekStats.done}/{weekStats.total} blocos ({weekStats.pct}%)
-          </span>
+          <span className="badge badge-brand">{plan.percent === null ? '—' : plan.percent + '%'}</span>
         </div>
         <div className="progress-track">
-          <div className="progress-fill" style={{ width: `${weekStats.pct}%` }} />
+          <div className="progress-fill" style={{ width: `${plan.percent ?? 0}%` }} />
         </div>
-      </div>
+        <div className="plan-caption">
+          {plan.total === 0 ? 'Nenhum bloco de estudo previsto até hoje.'
+            : `${plan.done} de ${plan.total} blocos de estudo concluídos. `}
+          {plan.pending.length > 0 && `${plan.pending.length} em atraso.`}
+        </div>
+        {plan.pending.length > 0 && (
+          <details className="planner-details">
+            <summary>Ver pendências e próximas datas</summary>
+            <ul className="backlog-list">
+              {plan.pending.map(b => (
+                <li key={b.id}>
+                  <button type="button" className="btn btn-secondary btn-sm"
+                    aria-label={`Concluir pendência de ${shortDate(b.originalDate)} · ${b.title}`}
+                    onClick={() => void onToggleBlock(b.id)}><Check size={15} /></button>
+                  <span style={{ flex: 1 }}>{b.title}<small>De {shortDate(b.originalDate)} · {b.duration}</small></span>
+                  <span className="badge badge-warn">
+                    {scheduledDates.has(b.id) ? shortDate(scheduledDates.get(b.id)!) : 'Na fila'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {plan.remaining > 0 && <p>
+              {plan.remaining} na fila para depois dos próximos 7 dias. Reserve dias de estudo para recuperar esses blocos.
+            </p>}
+          </details>
+        )}
+        <details className="planner-details">
+          <summary>Como o plano se ajusta</summary>
+          <p>Semana completa, sem retomadas de semanas anteriores · {plan.weekDone} de {plan.weekTotal} blocos de estudo.</p>
+          <p>O percentual considera os blocos de estudo da semana até hoje e as pendências trazidas de outras semanas. Blocos de plantão ou descanso e atividades em folgas ficam fora da conta. Revisões marcadas no dia de plantão contam normalmente.</p>
+          <p>Marque os blocos ao terminar. A primeira conclusão de cada ocorrência rende 15 XP. Toda segunda a rotina recomeça. A agenda distribui um bloco atrasado por dia de estudo, começando pelo mais antigo. Você também pode concluir pendências direto na lista.</p>
+          <p>A meta considera os cards disponíveis até o fim do dia. A meta base recebe um terço da fila anterior, arredondado para cima, com acréscimo máximo de 50%. Em plantões são até 10 cards e na folga a revisão é opcional.</p>
+          <p>O progresso conta cada card uma vez por dia. A taxa de acertos considera todas as respostas. Só o FSRS determina a próxima revisão.</p>
+        </details>
+      </section>
 
       {/* Day Selector Strip */}
       <div className="weekday-strip" role="tablist" aria-label="Dias da semana">
         {WEEKDAYS.map((day) => {
-          const blocks = schedule.blocks.filter((b) => b.day === day.key);
+          const date = dateOfDay(plan.today, day.key);
+          const blocks = [...schedule.blocks.filter(b => b.day === day.key),
+            ...plan.recovery.filter(r => r.date === date).map(r => r.block)];
           const done = blocks.filter((b) => b.done).length;
           const mode = schedule.dayModes[day.key] ?? 'study';
           const isToday = day.key === todayKey;
@@ -166,6 +189,7 @@ export function ScheduleScreen({
               type="button"
               role="tab"
               aria-selected={selectedDay === day.key}
+              aria-label={`${day.label}, ${shortDate(date)}${isToday ? ', hoje' : ''}, ${done} de ${blocks.length} blocos`}
               className="weekday-pill"
               data-active={selectedDay === day.key}
               onClick={() => setSelectedDay(day.key)}
@@ -197,7 +221,7 @@ export function ScheduleScreen({
         <div className="row-between">
           <div>
             <div className="row-gap">
-              <h2 className="card-title">{dayMeta.label}</h2>
+              <h2 className="card-title">{dayMeta.label} · {shortDate(selectedDate)}</h2>
               {selectedDay === todayKey && <span className="badge badge-brand">Hoje</span>}
             </div>
             <p className="muted" style={{ margin: '3px 0 0', fontSize: 12 }}>
@@ -212,6 +236,7 @@ export function ScheduleScreen({
                 type="button"
                 className="seg-btn"
                 data-active={currentMode === mode}
+                aria-pressed={currentMode === mode}
                 onClick={() => void handleSetDayMode(mode)}
               >
                 {mode === 'study' ? 'Estudo' : mode === 'shift' ? 'Plantão' : 'Folga'}
@@ -220,8 +245,28 @@ export function ScheduleScreen({
           </div>
         </div>
 
-        {/* Blocks List */}
-        {dayBlocks.length === 0 ? (
+        {assigned.map(({ block }) => (
+          <div className="schedule-row recovery-row" key={block.id} data-done={block.done}>
+            <button type="button" className="schedule-check" data-done={block.done}
+              aria-label={`Retomada de ${shortDate(block.originalDate)} · ${block.title}`}
+              aria-pressed={block.done} onClick={() => void onToggleBlock(block.id)}>
+              {block.done && <Check size={16} />}
+            </button>
+            <div className="stack-sm">
+              <div className="row-gap">
+                <span className="badge badge-warn"><CalendarCheck size={13} /> Retomada de {shortDate(block.originalDate)}</span>
+                <span className="muted">{block.duration}</span>
+              </div>
+              <strong>{block.title}</strong>
+              {!block.done && block.category === 'Revisão FSRS' &&
+                <button type="button" className="btn btn-secondary btn-sm" onClick={onGoStudy}>
+                  <Play size={13} /> Revisar cards
+                </button>}
+            </div>
+          </div>
+        ))}
+
+        {dayBlocks.length === 0 && !assigned.length ? (
           <div className="card-subtle" style={{ textAlign: 'center', padding: '18px 14px' }}>
             <div className="muted" style={{ fontSize: 13 }}>
               Nenhum bloco agendado para {dayMeta.label}. Adicione um abaixo.
@@ -239,7 +284,8 @@ export function ScheduleScreen({
                   type="button"
                   className="schedule-check"
                   data-done={block.done}
-                  aria-label={block.done ? 'Desmarcar bloco' : 'Marcar bloco como concluído'}
+                  aria-pressed={block.done}
+                  aria-label={`${block.done ? 'Desmarcar bloco' : 'Marcar bloco como concluído'} · ${block.title}`}
                   onClick={() => void onToggleBlock(block.id)}
                 >
                   {block.done && <Check size={14} />}
@@ -272,10 +318,14 @@ export function ScheduleScreen({
                     <span className="muted mono" style={{ fontSize: 12 }}>
                       {block.duration}
                     </span>
+                    {scheduledDates.has(block.id) && !block.done &&
+                      <span className="badge badge-warn">Retomar em {shortDate(scheduledDates.get(block.id)!)}</span>}
+                    {!block.done && selectedDate < (block.startsOn ?? schedule.periodStart ?? plan.today) &&
+                      <span className="muted">A partir da próxima semana</span>}
                   </div>
                 </div>
 
-                <div className="row-gap">
+                <div className="row-gap schedule-actions">
                   {block.category === 'Revisão FSRS' && !block.done && (
                     <button
                       type="button"

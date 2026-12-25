@@ -37,6 +37,7 @@ import {
   type ReviewUndoSnapshot,
 } from './lib/db';
 import { formatRelativeDue, isCardDue, toLocalDateKey } from './lib/fsrsEngine';
+import { blockPlan, reviewPlan, weekday } from './lib/studyPlan';
 import { TodayScreen } from './components/TodayScreen';
 import { ClinicalPocketScreen } from './components/ClinicalPocketScreen';
 import { ScheduleScreen } from './components/ScheduleScreen';
@@ -62,6 +63,7 @@ interface AppDataState {
 
 export default function App() {
   const [data, setData] = useState<AppDataState | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>('today');
   const [activeDeck, setActiveDeck] = useState<DeckName | 'Todos'>('Todos');
   const [undoStack, setUndoStack] = useState<ReviewUndoSnapshot[]>([]);
@@ -103,13 +105,30 @@ export default function App() {
         setData(loaded);
         setNow(new Date());
       }
-    });
-    const timer = window.setInterval(() => setNow(new Date()), 20_000);
+    }).catch(() => { if (!cancelled) setLoadFailed(true); });
+    let day = toLocalDateKey(new Date());
+    const syncClock = () => {
+      const current = new Date();
+      const nextDay = toLocalDateKey(current);
+      if (day !== nextDay) {
+        day = nextDay;
+        void refreshData().catch(() => showToast('Não foi possível atualizar o plano. Reabra o app.'));
+      } else {
+        setNow(current);
+      }
+    };
+    const timer = window.setInterval(syncClock, 20_000);
+    document.addEventListener('visibilitychange', syncClock);
+    window.addEventListener('pageshow', syncClock);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', syncClock);
+      window.removeEventListener('pageshow', syncClock);
     };
-  }, []);
+  }, [refreshData, showToast]);
+
+  useEffect(() => { window.scrollTo(0, 0); }, [activeTab]);
 
   useEffect(() => {
     if (!data) return;
@@ -148,6 +167,12 @@ export default function App() {
     };
   }, []);
 
+  const today = toLocalDateKey(now);
+  const blocks = useMemo(() => data && blockPlan(data.schedule, today), [data, today]);
+  const reviews = useMemo(() => data && reviewPlan(
+    data.cards, data.reviewLogs, data.settings.dailyGoal, data.schedule.dayModes[weekday(today)], now
+  ), [data, today, now]);
+
   const dueCount = useMemo(() => {
     if (!data) return 0;
     return data.cards.filter((c) => isCardDue(c, now)).length;
@@ -169,12 +194,17 @@ export default function App() {
   };
 
   const handleRateCard = async (cardId: string, rating: RatingChoice) => {
-    const res = await recordCardReview(cardId, rating);
+    const res = await recordCardReview(cardId, rating).catch(() => null);
+    if (!res) {
+      showToast('Não foi possível registrar essa revisão. Confira a fila e o espaço disponível.');
+      await refreshData();
+      return;
+    }
     setUndoStack((prev) => [...prev.slice(-19), res.undo]);
     await refreshData();
     const dueLabel = formatRelativeDue(res.updatedCard.fsrs.due);
     if (res.hitDailyGoalBonus) {
-      showToast(`Meta diária batida! +${res.gainedXp} XP e +1 Cafézinho • Próxima: ${dueLabel}`);
+      showToast(`Meta diária batida! +${res.gainedXp} XP e +1 Cafezinho • Próxima: ${dueLabel}`);
     } else if (rating === 'again') {
       showToast(`Card volta ${dueLabel} • +${res.gainedXp} XP`);
     } else {
@@ -185,26 +215,30 @@ export default function App() {
   const handleUndo = async () => {
     const last = undoStack[undoStack.length - 1];
     if (!last) return;
-    await undoCardReview(last);
+    try {
+      await undoCardReview(last);
+      showToast('Última revisão desfeita.');
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Não foi possível desfazer a revisão.');
+    }
     setUndoStack((prev) => prev.slice(0, -1));
     await refreshData();
-    showToast('Última revisão desfeita.');
   };
 
   const handleCycleGoal = async () => {
     if (!data) return;
     const nextGoal = data.settings.dailyGoal === 10 ? 20 : data.settings.dailyGoal === 20 ? 30 : 10;
     const nextSettings: AppSettings = { ...data.settings, dailyGoal: nextGoal };
-    await db.settings.put(nextSettings);
+    await db.settings.update('singleton', { dailyGoal: nextGoal });
     setData((prev) => (prev ? { ...prev, settings: nextSettings } : prev));
-    showToast(`Meta diária ajustada para ${nextGoal} cards.`);
+    showToast(`Meta base de ${nextGoal} cards nos dias de estudo.`);
   };
 
   const handleToggleRatingMode = async () => {
     if (!data) return;
     const nextMode = data.settings.ratingButtonsMode === 'two' ? 'four' : 'two';
     const nextSettings: AppSettings = { ...data.settings, ratingButtonsMode: nextMode };
-    await db.settings.put(nextSettings);
+    await db.settings.update('singleton', { ratingButtonsMode: nextMode });
     setData((prev) => (prev ? { ...prev, settings: nextSettings } : prev));
     showToast(
       nextMode === 'two'
@@ -217,21 +251,30 @@ export default function App() {
     if (!data) return;
     const nextTheme = data.settings.theme === 'light' ? 'dark' : 'light';
     const nextSettings: AppSettings = { ...data.settings, theme: nextTheme };
-    await db.settings.put(nextSettings);
+    await db.settings.update('singleton', { theme: nextTheme });
     setData((prev) => (prev ? { ...prev, settings: nextSettings } : prev));
   };
 
   const handleSaveSchedule = async (nextSchedule: ScheduleState) => {
-    const saved = await saveScheduleState(nextSchedule);
-    setData((prev) => (prev ? { ...prev, schedule: saved } : prev));
+    try {
+      const saved = await saveScheduleState(nextSchedule);
+      setData(prev => prev && { ...prev, schedule: saved });
+      return true;
+    } catch (error) {
+      await refreshData();
+      showToast(error instanceof Error ? error.message : 'Não foi possível salvar a agenda.');
+      return false;
+    }
   };
 
   const handleToggleScheduleBlock = async (blockId: string) => {
-    const { gainedXp } = await toggleScheduleBlock(blockId);
-    await refreshData();
-    if (gainedXp > 0) {
-      showToast(`Bloco concluído! +${gainedXp} XP para o companheiro.`);
+    try {
+      const { gainedXp } = await toggleScheduleBlock(blockId, db, new Date(), data?.schedule.periodStart);
+      if (gainedXp > 0) showToast(`Bloco concluído! +${gainedXp} XP para o companheiro.`);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Não foi possível marcar o bloco.');
     }
+    await refreshData();
   };
 
   const handleSaveCards = async (drafts: CardDraft[], source: CardSource) => {
@@ -250,10 +293,13 @@ export default function App() {
     format: StudySummaryDoc['format'];
     content: string;
     cardsGeneratedDelta?: number;
-  }) => {
-    await saveSummaryDocument(input);
+  }, drafts: CardDraft[], source: CardSource) => {
+    await db.transaction('rw', [db.cards, db.summaries, db.pet], async () => {
+      await saveSummaryDocument(input);
+      await addCardsFromDrafts(drafts, source);
+    });
     await refreshData();
-    showToast('Resumo salvo na Biblioteca • +20 XP e +1 Marmita');
+    showToast(`Resumo salvo na Biblioteca com ${drafts.length} cards • +1 Marmita`);
   };
 
   const handleUpdateCard = async (card: StudyCard) => {
@@ -272,6 +318,7 @@ export default function App() {
   const handleRescheduleNow = async (cardId: string) => {
     const existing = await db.cards.get(cardId);
     if (!existing) return;
+    setUndoStack(prev => prev.filter(u => u.cardBefore.id !== cardId));
     const ts = new Date();
     await db.cards.put({
       ...existing,
@@ -324,6 +371,8 @@ export default function App() {
   const handleImportBackup = async (jsonText: string) => {
     try {
       const { cardsCount, summariesCount } = await importFullBackup(jsonText);
+      setPrefillNotes(null);
+      setActiveDeck('Todos');
       setUndoStack([]);
       await refreshData();
       showToast(`Backup restaurado: ${cardsCount} cards e ${summariesCount} resumos.`);
@@ -332,7 +381,17 @@ export default function App() {
     }
   };
 
-  if (!data) {
+  if (loadFailed) {
+    return <main className="main-wrap">
+      <div role="alert" className="card stack-md">
+        <h1 className="page-title">Não foi possível abrir o armazenamento local</h1>
+        <p>Confira o espaço livre e o acesso aos dados do site neste navegador. Evite limpar os dados do PediR1.</p>
+        <button className="btn btn-primary" onClick={() => window.location.reload()}>Tentar de novo</button>
+      </div>
+    </main>;
+  }
+
+  if (!data || !blocks || !reviews) {
     return (
       <div
         className="app-shell"
@@ -405,6 +464,7 @@ export default function App() {
                   type="button"
                   className="side-nav-btn"
                   data-active={active}
+                  aria-current={active ? 'page' : undefined}
                   onClick={() => setActiveTab(item.id)}
                 >
                   <span className="side-nav-label">
@@ -439,7 +499,7 @@ export default function App() {
                 {isOnline ? 'Online' : 'Offline'}
               </span>
               <span className="mono muted" style={{ fontSize: 11 }}>
-                FSRS v5
+                FSRS
               </span>
             </div>
             <div className="muted" style={{ fontSize: 11, lineHeight: 1.4 }}>
@@ -505,6 +565,10 @@ export default function App() {
             pet={data.pet}
             settings={data.settings}
             activeDeck={activeDeck}
+            now={now}
+            reviews={reviews}
+            blocks={blocks}
+            onGoSchedule={() => setActiveTab('schedule')}
             canUndo={undoStack.length > 0}
             onSelectDeck={setActiveDeck}
             onRateCard={handleRateCard}
@@ -520,10 +584,13 @@ export default function App() {
 
         {activeTab === 'schedule' && (
           <ScheduleScreen
+            key={today}
             schedule={data.schedule}
+            plan={blocks}
+            reviews={reviews}
             onSaveSchedule={handleSaveSchedule}
             onToggleBlock={handleToggleScheduleBlock}
-            onGoStudy={() => setActiveTab('today')}
+            onGoStudy={() => { setActiveDeck('Todos'); setActiveTab('today'); }}
           />
         )}
 
@@ -557,7 +624,7 @@ export default function App() {
           <PetScreen
             pet={data.pet}
             onUpdatePet={handleUpdatePet}
-            onGoStudy={() => setActiveTab('today')}
+            onGoStudy={() => { setActiveDeck('Todos'); setActiveTab('today'); }}
           />
         )}
       </main>
@@ -573,6 +640,7 @@ export default function App() {
               type="button"
               className="mobile-nav-btn"
               data-active={active}
+              aria-current={active ? 'page' : undefined}
               onClick={() => setActiveTab(item.id)}
             >
               <Icon size={18} />
