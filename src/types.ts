@@ -1,0 +1,110 @@
+import type { Card as FsrsCard, State as FsrsState } from 'ts-fsrs';
+
+export type DeckName =
+  | 'Pediatria & Plantão'
+  | 'SUS & Legislação'
+  | 'Português & RLM'
+  | 'Casos da Residência';
+
+export const DECK_NAMES: DeckName[] = [
+  'Pediatria & Plantão',
+  'SUS & Legislação',
+  'Português & RLM',
+  'Casos da Residência',
+];
+
+export type CardSource =
+  | 'Base PNI/SBP 2026'
+  | 'Criado manualmente'
+  | 'Caso da Residência'
+  | 'Erro de Questão'
+  | 'Resumo importado'
+  | 'Importado (Anki/CSV)';
+
+export interface StudyCard {
+  id: string;
+  deck: DeckName;
+  tag: string;
+  source: CardSource;
+  front: string;
+  back: string;
+  tip?: string;
+  createdAt: number;
+  updatedAt: number;
+  /** Real FSRS scheduling state persisted in IndexedDB */
+  fsrs: FsrsCard;
+}
+
+export type RatingChoice = 'again' | 'hard' | 'good' | 'easy';
+
+export interface ReviewLogEntry {
+  id: string;
+  cardId: string;
+  deck: DeckName;
+  rating: RatingChoice;
+  correct: boolean;
+  reviewedAt: number; // epoch ms
+  stateBefore: FsrsState;
+  nextDueAt: number; // epoch ms
+}
+
+export interface StudySummaryDoc {
+  id: string;
+  title: string;
+  deck: DeckName;
+  format: 'TXT' | 'MD' | 'NOTA' | 'CASO' | 'ERRO';
+  content: string;
+  createdAt: number;
+  updatedAt: number;
+  cardsGenerated: number;
+}
+
+export type PetSpecies = 'bear' | 'cat' | 'dog';
+
+export interface PetProfile {
+  id: 'singleton';
+  name: string;
+  species: PetSpecies;
+  energy: number; // 0..100
+  mood: number; // 0..100
+  xp: number;
+  snacks: number; // earned by reviewing cards
+  meals: number; // earned by saving a case/summary
+  coffees: number; // earned by completing daily goal
+  equipped: {
+    stetho: boolean;
+    cap: boolean;
+    glasses: boolean;
+    cape: boolean;
+    crown: boolean;
+  };
+  lastSpeech: string;
+  lastUpdatedAt: number;
+}
+
+export interface AppSettings {
+  id: 'singleton';
+  dailyGoal: number;
+  ratingButtonsMode: 'two' | 'four';
+  theme: 'light' | 'dark';
+  lastGoalBonusDate: string | null; // YYYY-MM-DD local date
+}
+
+export interface CardDraft {
+  id: string;
+  deck: DeckName;
+  tag: string;
+  front: string;
+  back: string;
+  tip?: string;
+}
+
+export interface ExportBundleV1 {
+  version: 1;
+  exportedAt: string;
+  cards: StudyCard[];
+  reviewLogs: ReviewLogEntry[];
+  summaries: StudySummaryDoc[];
+  pet: PetProfile;
+  settings: AppSettings;
+}
