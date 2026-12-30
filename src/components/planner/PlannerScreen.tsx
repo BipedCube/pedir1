@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { usePlanner } from './usePlanner';
-import { ArrowUpRight, Bell, Wallet, BookOpen, CalendarDays, Check, ChevronRight, CircleCheck, Flower2, Gift,
-  LayoutDashboard, ListChecks, NotebookPen, Pencil, Plus, Star, Target } from 'lucide-react';
+import { ArrowUpRight, Bell, Wallet, BookOpen, CalendarDays, Check, ChevronRight, CircleCheck, Download, Flower2, Gift,
+  LayoutDashboard, ListChecks, NotebookPen, Pencil, Plus, ShieldCheck, Star, Target } from 'lucide-react';
 import { savePlanner } from '../../lib/db';
 import { gap, isPlanned, priorities, sortedTasks, checkRoutine,
-  type Planner, type Task, type Entry, type Note, type Wish } from '../../lib/planner';
+  type Planner, type Task, type Entry, type Book, type Note, type ShoppingList, type Wish } from '../../lib/planner';
 import { shortDate, type BlockPlan, type ReviewPlan } from '../../lib/studyPlan';
 import { BillEditor, Finances, PaymentRow } from './Finances';
 import { reminders, recordPayment, type Due, type Bill, type BillType } from '../../lib/finances';
@@ -23,7 +23,13 @@ const sections = [
   { title: 'Lazer', icon: Gift, add: 'Comprinha' },
 ] as const;
 type Page = typeof sections[number]['title'];
+export type PlannerSection = 'inicio' | 'vida' | 'lazer' | 'financas';
 interface Props {
+  section: PlannerSection;
+  sub: string;
+  navigate: (hash: string) => void;
+  lastBackupAt?: number | null;
+  onExportBackup: () => Promise<void>;
   now: Date;
   reviews: ReviewPlan;
   blocks: BlockPlan;
@@ -43,13 +49,11 @@ function Metric({ label, value, icon: Icon, action, caption, count, total }: {
   </button>;
 }
 
-export default function PlannerScreen({ now, reviews, blocks, study, schedule, toggleBlock, notify }: Props) {
+export default function PlannerScreen({ section, sub, navigate, lastBackupAt, onExportBackup, now, reviews, blocks, study, schedule, toggleBlock, notify }: Props) {
   const today = blocks.today;
   const { planner: p, setPlanner, failed } = usePlanner();
-  const [page, setPage] = useState<Page>('Painel');
   const [day, setDay] = useState(today);
   const [period, setPeriod] = useState(today.slice(0, 7));
-  const [leisure, setLeisure] = useState<'wishlist' | 'livros' | 'compras'>('wishlist');
   const [bookFilter, setBookFilter] = useState<string[]>(['Quero ler', 'Lendo', 'Terminado']);
   const [financeMonth, setFinanceMonth] = useState(today.slice(0, 7));
   const [payment, setPayment] = useState<{ item: Due; base: Planner } | null>(null);
@@ -74,11 +78,16 @@ export default function PlannerScreen({ now, reviews, blocks, study, schedule, t
   const countdown = distance === null ? 'Agendar' : distance === 0 ? 'Hoje' : distance === 1 ? 'Amanhã' : distance + ' dias';
   const hour = now.getHours();
   const greeting = hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
+  const page: Page = section === 'inicio' ? 'Painel' : section === 'financas' ? 'Finanças' : section === 'lazer' ? 'Lazer'
+    : sub === 'habitos' ? 'Hábitos' : sub === 'metas' ? 'Metas' : sub === 'notas' ? 'Notas' : 'Agenda';
+  const leisure = sub === 'livros' ? 'livros' : sub === 'compras' ? 'compras' : 'wishlist';
   const current = sections.find(s => s.title === page)!;
   const fullDate = now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
 
   function go(destination: Page) {
-    setPage(destination);
+    const routes: Record<Page, string> = { Painel: '#/inicio', Agenda: '#/vida/agenda', Hábitos: '#/vida/habitos',
+      Finanças: '#/financas', Metas: '#/vida/metas', Notas: '#/vida/notas', Lazer: '#/lazer/' + leisure };
+    navigate(routes[destination]);
     window.scrollTo(0, 0);
   }
 
@@ -133,9 +142,9 @@ export default function PlannerScreen({ now, reviews, blocks, study, schedule, t
       case 'Metas': return edit({ ...base(), kind: 'goal', period, status: 'Em andamento', yearlyId: '', detail: '' });
       case 'Notas': return edit({ ...base(), kind: 'note', pinned: false, text: '', checklist: [] });
       case 'Lazer':
-        if (leisure === 'livros') return edit({ ...base(), kind: 'note', area: 'Livros', pinned: false, text: '', checklist: [], image: '', rating: 0, status: 'Quero ler' });
-        if (leisure === 'compras') return edit({ ...base(), kind: 'note', area: 'Compras', title: 'Lista de compras', pinned: false, text: '', checklist: [] });
-        return edit({ ...base(), kind: 'wish', area: 'Lazer', image: '', year: today.slice(0, 4) });
+        if (leisure === 'livros') return edit({ ...base(), kind: 'book', area: 'Livros', pinned: false, text: '', checklist: [], image: '', rating: 0, status: 'Quero ler' });
+        if (leisure === 'compras') return edit({ ...base(), kind: 'shopping', area: 'Compras', title: 'Lista de compras', pinned: false, text: '', checklist: [] });
+        return edit({ ...base(), kind: 'wish', area: 'Lazer', image: '', year: today.slice(0, 4), priceCents: null, link: '', priority: 'Média', bought: false });
     }
   }
 
@@ -153,8 +162,10 @@ export default function PlannerScreen({ now, reviews, blocks, study, schedule, t
       </div>
       <button className="btn btn-primary" onClick={create}><Plus size={17}/>{page === 'Lazer' ? (leisure === 'livros' ? 'Livro' : leisure === 'compras' ? 'Lista' : 'Comprinha') : current.add}</button>
     </header>
-    <nav className="pl-nav" aria-label="Planner">{sections.map(({ title, icon: Icon }) =>
-      <button key={title} aria-current={page === title ? 'page' : undefined} onClick={() => go(title)}><Icon size={16}/>{title}</button>)}</nav>
+    {section === 'vida' && <nav className="pl-nav" aria-label="Vida pessoal">
+      {sections.filter(({ title }) => ['Agenda', 'Hábitos', 'Metas', 'Notas'].includes(title)).map(({ title, icon: Icon }) =>
+        <button key={title} aria-current={page === title ? 'page' : undefined} onClick={() => go(title)}><Icon size={16}/>{title}</button>)}
+    </nav>}
     {page === 'Painel' && <>
       <div className="pl-metrics">
         <Metric label="Tarefas de hoje" icon={ListChecks} value={todaysTasks.length ? done + ' de ' + todaysTasks.length : 'Sem tarefas'} count={done} total={todaysTasks.length}
@@ -166,6 +177,17 @@ export default function PlannerScreen({ now, reviews, blocks, study, schedule, t
         <Metric label="Próxima prova" icon={CalendarDays} value={countdown} caption={exam ? shortDate(exam.date) + ' · ' + exam.title : 'Escolher data'}
           action={() => exam ? edit(exam) : task({ type: 'Prova', area: 'Estudos' })}/>
       </div>
+      <section className="card pl-backup">
+        <div className="pl-between">
+          <h2><ShieldCheck size={16}/> Backup dos seus dados</h2>
+          <button className="btn btn-secondary btn-sm" onClick={() => void onExportBackup()}><Download size={14}/> Exportar agora</button>
+        </div>
+        <p className="muted">{lastBackupAt
+          ? 'Último backup em ' + new Date(lastBackupAt).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }) +
+            ' às ' + new Date(lastBackupAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) +
+            '. Guarde o arquivo num lugar seguro — é ele que restaura tudo se trocar de aparelho.'
+          : 'Você ainda não exportou um backup. Um toque aqui baixa um arquivo com planner, estudos e cronograma para guardar em lugar seguro.'}</p>
+      </section>
       {alerts.length > 0 && <section className="card pl-alerts">
         <div className="pl-between"><h2><Bell size={16}/> Pagamentos ({alerts.length})</h2>
           <button className="pl-link" onClick={() => { setFinanceMonth(alerts[0].date.slice(0, 7)); go('Finanças'); }}>Finanças <ChevronRight size={14}/></button>
@@ -224,12 +246,12 @@ export default function PlannerScreen({ now, reviews, blocks, study, schedule, t
     {page === 'Hábitos' && <RoutineList {...actions} routines={routines}/>}
     {page === 'Metas' && <Goals {...actions} goals={p.entries.filter(e => e.kind === 'goal')} period={period} select={setPeriod}/>}
     {page === 'Finanças' && <Finances bills={bills} alerts={alerts} month={financeMonth} select={setFinanceMonth} create={newBill} {...financeActions}/>}
-    {page === 'Notas' && <Notes {...actions} notes={p.entries.filter((e): e is Note => e.kind === 'note' && e.area !== 'Livros' && e.area !== 'Compras')}/>}
+    {page === 'Notas' && <Notes {...actions} notes={p.entries.filter((e): e is Note => e.kind === 'note')}/>}
     {page === 'Lazer' && <>
       <div className="pl-options" role="tablist" aria-label="Lazer">
-        <button aria-pressed={leisure === 'wishlist'} onClick={() => setLeisure('wishlist')}>Wishlist de comprinhas</button>
-        <button aria-pressed={leisure === 'livros'} onClick={() => setLeisure('livros')}>Livros</button>
-        <button aria-pressed={leisure === 'compras'} onClick={() => setLeisure('compras')}>Lista de compras</button>
+        <button aria-pressed={leisure === 'wishlist'} onClick={() => navigate('#/lazer/wishlist')}>Wishlist de comprinhas</button>
+        <button aria-pressed={leisure === 'livros'} onClick={() => navigate('#/lazer/livros')}>Livros</button>
+        <button aria-pressed={leisure === 'compras'} onClick={() => navigate('#/lazer/compras')}>Lista de compras</button>
       </div>
       {leisure === 'wishlist' && <Board {...actions} wishes={p.entries.filter((e): e is Wish => e.kind === 'wish')}/>}
       {leisure === 'livros' && <>
@@ -237,8 +259,7 @@ export default function PlannerScreen({ now, reviews, blocks, study, schedule, t
           <span className="field-label">Situação do livro — toque para mostrar ou esconder</span>
           <div className="pl-book-filters">
             {(['Quero ler', 'Lendo', 'Terminado'] as const).map(f => {
-              const count = p.entries.filter(e => e.kind === 'note' && e.area === 'Livros' &&
-                (e.status ?? 'Quero ler') === f).length;
+              const count = p.entries.filter(e => e.kind === 'book' && e.status === f).length;
               const active = bookFilter.includes(f);
               return <button key={f} aria-pressed={active} data-status={f}
                 onClick={() => setBookFilter(active ? bookFilter.filter(v => v !== f) : [...bookFilter, f])}>
@@ -248,11 +269,10 @@ export default function PlannerScreen({ now, reviews, blocks, study, schedule, t
         </div>
         {!bookFilter.length && <p className="muted">Nenhuma situação selecionada — toque numa cor acima para ver os livros.</p>}
         <Notes {...actions} emptyLabel="Adicionar um livro (lendo, quero ler ou terminei)"
-          notes={p.entries.filter((e): e is Note => e.kind === 'note' && e.area === 'Livros' &&
-            bookFilter.includes(e.status ?? 'Quero ler'))}/>
+          notes={p.entries.filter((e): e is Book => e.kind === 'book' && bookFilter.includes(e.status))}/>
       </>}
       {leisure === 'compras' && <Notes {...actions} emptyLabel="Criar uma lista de compras"
-        notes={p.entries.filter((e): e is Note => e.kind === 'note' && e.area === 'Compras')}/>}
+        notes={p.entries.filter((e): e is ShoppingList => e.kind === 'shopping')}/>}
     </>}
     {payment && <BillEditor initial={payment.item} existing={!!payment.base.bills?.some(b => b.id === payment.item.bill.id)}
       save={saveBill} close={() => setPayment(null)}/>}

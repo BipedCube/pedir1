@@ -3,7 +3,7 @@ import { BookOpen, Check, ChevronRight, ImagePlus, Pin, Plus, Search, Star } fro
 import { WEEKDAYS } from '../../types';
 import { shiftDay, shortDate } from '../../lib/studyPlan';
 import { changeMonth, checkRoutine, daysFrom, isPlanned, localDay, weekOf,
-  type Entry, type Goal, type Note, type Routine, type Wish } from '../../lib/planner';
+  type Book, type Entry, type Goal, type Note, type Routine, type ShoppingList, type Wish } from '../../lib/planner';
 import { Period } from './Agenda';
 
 interface Actions {
@@ -96,7 +96,7 @@ export function Goals({ today, goals, period, select, edit, update, create }: Ac
   </>;
 }
 
-export function Notes({ notes, edit, update, create, emptyLabel = 'Criar uma nota ou lista' }: Omit<Actions, 'today'> & { notes: Note[]; create: () => void; emptyLabel?: string }) {
+export function Notes({ notes, edit, update, create, emptyLabel = 'Criar uma nota ou lista' }: Omit<Actions, 'today'> & { notes: (Note | Book | ShoppingList)[]; create: () => void; emptyLabel?: string }) {
   const [query, setQuery] = useState('');
   const visible = notes.filter(n => [n.title, n.text, n.area, ...n.checklist.map(c => c.text)].join(' ')
     .toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR').trim())).sort((a, b) => Number(b.pinned) - Number(a.pinned));
@@ -104,8 +104,8 @@ export function Notes({ notes, edit, update, create, emptyLabel = 'Criar uma not
     <label className="pl-search"><Search size={17}/><input className="input" type="search" placeholder="Buscar por título, texto ou área" aria-label="Buscar notas" value={query} onChange={ev => setQuery(ev.target.value)}/></label>
     {query && !visible.length && <span className="muted">Nenhuma nota encontrada.</span>}
     <div className="pl-collection">
-      {visible.map(n => <section className={'card pl-note' + (n.area === 'Livros' ? ' pl-book' : '')} key={n.id}>
-        {n.area === 'Livros' && <button className="pl-book-cover" onClick={() => edit(n)} aria-label={'Editar ' + n.title}>
+      {visible.map(n => <section className={'card pl-note' + (n.kind === 'book' ? ' pl-book' : '')} key={n.id}>
+        {n.kind === 'book' && <button className="pl-book-cover" onClick={() => edit(n)} aria-label={'Editar ' + n.title}>
           {n.image ? <img src={n.image} alt={'Capa de ' + n.title}/> : <span><BookOpen size={34}/></span>}
         </button>}
         <div className="pl-between">
@@ -113,9 +113,9 @@ export function Notes({ notes, edit, update, create, emptyLabel = 'Criar uma not
           <button className="pl-icon" aria-label={n.pinned ? 'Desafixar nota' : 'Fixar nota'} onClick={() => update({ ...n, pinned: !n.pinned })}>
             <Pin size={16} fill={n.pinned ? 'currentColor' : 'none'}/></button>
         </div>
-        {n.area === 'Livros' && <span className="pl-book-status" data-status={n.status ?? 'Quero ler'}>{n.status ?? 'Quero ler'}</span>}
-        {n.area === 'Livros' && <div className="pl-stars pl-stars-view" aria-label={n.rating ? 'Avaliação: ' + n.rating + ' de 5 estrelas' : 'Sem avaliação ainda'}>
-          {[1, 2, 3, 4, 5].map(i => <Star key={i} size={17} fill={(n.rating ?? 0) >= i ? 'currentColor' : 'none'}/>)}
+        {n.kind === 'book' && <span className="pl-book-status" data-status={n.status}>{n.status}</span>}
+        {n.kind === 'book' && <div className="pl-stars pl-stars-view" aria-label={n.rating ? 'Avaliação: ' + n.rating + ' de 5 estrelas' : 'Sem avaliação ainda'}>
+          {[1, 2, 3, 4, 5].map(i => <Star key={i} size={17} fill={n.kind === 'book' && n.rating >= i ? 'currentColor' : 'none'}/>)}
           <span className="muted">{n.rating ? n.rating + ' de 5' : 'Sem avaliação'}</span>
         </div>}
         {n.text && <button className="pl-text" onClick={() => edit(n)}><p>{n.text}</p></button>}
@@ -135,8 +135,10 @@ export function Board({ wishes, edit, create }: Pick<Actions, 'edit'> & {
       <span className="muted">{wishes.length} {wishes.length === 1 ? 'item' : 'itens'}</span>
     </div>
     <div className="pl-collection pl-board">
-      {wishes.map(w => <button key={w.id} className="card pl-wish" onClick={() => edit(w)}>
-        {w.image && <img alt="" src={w.image}/>}<span>{w.title}</span><small>{w.area}</small>
+      {wishes.map(w => <button key={w.id} className={'card pl-wish' + (w.bought ? ' pl-wish-bought' : '')} onClick={() => edit(w)}>
+        {w.image && <img alt="" src={w.image}/>}<span>{w.title}</span>
+        <small>{w.bought ? 'Comprado ✓' : [w.priceCents != null ? (w.priceCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : null,
+          w.priority && w.priority !== 'Média' ? 'Prioridade ' + w.priority.toLowerCase() : null, w.area].filter(Boolean).join(' · ')}</small>
       </button>)}
       <button className="pl-empty" onClick={create}><ImagePlus size={20}/> Adicionar comprinha (foto opcional)</button>
     </div>

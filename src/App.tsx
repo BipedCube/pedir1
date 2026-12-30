@@ -3,16 +3,22 @@ import { registerSW } from 'virtual:pwa-register';
 import {
   CalendarDays,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Download,
   BookOpen,
+  Gift,
+  Heart,
   Layers,
   LayoutDashboard,
   Library,
+  Menu,
   Moon,
   PlusCircle,
   RefreshCw,
   Stethoscope,
   Sun,
+  Wallet,
 } from 'lucide-react';
 import type {
   AppSettings,
@@ -45,11 +51,21 @@ import { ClinicalPocketScreen } from './components/ClinicalPocketScreen';
 import { ScheduleScreen } from './components/ScheduleScreen';
 import { AddScreen } from './components/AddScreen';
 import { LibraryScreen } from './components/LibraryScreen';
+import { PetScreen } from './components/PetScreen';
+import type { PetProfile } from './types';
 
 const PlannerScreen = lazy(() => import('./components/planner/PlannerScreen'));
 
-type TabId = 'planner' | 'studies' | 'clinical';
+type SectionId = 'inicio' | 'estudos' | 'vida' | 'lazer' | 'financas' | 'pet' | 'plantao';
 type StudyTab = 'today' | 'schedule' | 'add' | 'library';
+
+// Roteamento por hash: #/inicio, #/estudos/hoje, #/lazer/livros…
+function parseRoute(hash: string): { section: SectionId; sub: string } {
+  const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  const sections: SectionId[] = ['inicio', 'estudos', 'vida', 'lazer', 'financas', 'pet', 'plantao'];
+  const section = sections.includes(parts[0] as SectionId) ? parts[0] as SectionId : 'inicio';
+  return { section, sub: parts[1] ?? '' };
+}
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -62,13 +78,32 @@ interface AppDataState {
   summaries: StudySummaryDoc[];
   settings: AppSettings;
   schedule: ScheduleState;
+  pet: PetProfile;
 }
 
 export default function App() {
   const [data, setData] = useState<AppDataState | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabId>('planner');
-  const [studyTab, setStudyTab] = useState<StudyTab>('today');
+  const [route, setRoute] = useState(() => parseRoute(window.location.hash));
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('pedir1-sidebar') === 'recolhida');
+  const navigate = useCallback((hash: string) => {
+    if (window.location.hash === hash) setRoute(parseRoute(hash));
+    else window.location.hash = hash;
+    setMenuOpen(false);
+  }, []);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setMenuOpen(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  useEffect(() => {
+    const onHash = () => { setRoute(parseRoute(window.location.hash)); setMenuOpen(false); };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  const studyTab: StudyTab = route.sub === 'cronograma' ? 'schedule' : route.sub === 'novo' ? 'add'
+    : route.sub === 'biblioteca' ? 'library' : 'today';
   const [activeDeck, setActiveDeck] = useState<DeckName | 'Todos'>('Todos');
   const [undoStack, setUndoStack] = useState<ReviewUndoSnapshot[]>([]);
   const [prefillNotes, setPrefillNotes] = useState<{
@@ -147,7 +182,7 @@ export default function App() {
     };
   }, [refreshData, showToast]);
 
-  useEffect(() => { window.scrollTo(0, 0); }, [activeTab]);
+  useEffect(() => { window.scrollTo(0, 0); }, [route.section, route.sub]);
 
   useEffect(() => {
     if (!data?.settings.theme) return;
@@ -357,7 +392,7 @@ export default function App() {
   const handleExtractFromSummary = (doc: StudySummaryDoc) => {
     setPrefillNotes({ title: doc.title, deck: doc.deck, content: doc.content });
     setPrefillNonce((n) => n + 1);
-    setStudyTab('add'); setActiveTab('studies');
+    navigate('#/estudos/novo');
     showToast('Rascunhos extraídos do resumo — edite antes de salvar.');
   };
 
@@ -424,39 +459,35 @@ export default function App() {
     );
   }
 
-  const navItems: {
-    id: TabId;
-    label: string;
-    mobileLabel: string;
-    icon: typeof Layers;
-    badge?: number;
-  }[] = [
-    { id: 'planner', label: 'Meu planner', mobileLabel: 'Planner', icon: LayoutDashboard },
-    {
-      id: 'studies',
-      label: 'Estudos',
-      mobileLabel: 'Estudos',
-      icon: BookOpen,
-      badge: dueCount > 0 ? dueCount : undefined,
-    },
-    { id: 'clinical', label: 'Plantão Clínico', mobileLabel: 'Plantão', icon: Stethoscope },
+  const navItems: { id: SectionId; label: string; hash: string; icon: typeof Layers; badge?: number }[] = [
+    { id: 'inicio', label: 'Início', hash: '#/inicio', icon: LayoutDashboard },
+    { id: 'estudos', label: 'Estudos', hash: '#/estudos/hoje', icon: BookOpen, badge: dueCount > 0 ? dueCount : undefined },
+    { id: 'vida', label: 'Vida pessoal', hash: '#/vida/agenda', icon: CalendarDays },
+    { id: 'lazer', label: 'Lazer', hash: '#/lazer/wishlist', icon: Gift },
+    { id: 'financas', label: 'Finanças', hash: '#/financas', icon: Wallet },
+    { id: 'pet', label: 'Pet', hash: '#/pet', icon: Heart },
+    { id: 'plantao', label: 'Plantão Clínico', hash: '#/plantao', icon: Stethoscope },
   ];
 
-  const studyNavItems: { id: StudyTab; label: string; icon: typeof Layers; badge?: number }[] = [
-    { id: 'today', label: 'Estudar hoje', icon: Layers, badge: dueCount > 0 ? dueCount : undefined },
-    { id: 'schedule', label: 'Cronograma', icon: CalendarDays },
-    { id: 'add', label: 'Novo resumo / flashcards', icon: PlusCircle },
-    { id: 'library', label: 'Biblioteca', icon: Library },
+  const studyNavItems: { id: StudyTab; label: string; hash: string; icon: typeof Layers; badge?: number }[] = [
+    { id: 'today', label: 'Estudar hoje', hash: '#/estudos/hoje', icon: Layers, badge: dueCount > 0 ? dueCount : undefined },
+    { id: 'schedule', label: 'Cronograma', hash: '#/estudos/cronograma', icon: CalendarDays },
+    { id: 'add', label: 'Novo resumo / flashcards', hash: '#/estudos/novo', icon: PlusCircle },
+    { id: 'library', label: 'Biblioteca', hash: '#/estudos/biblioteca', icon: Library },
   ];
 
-  const goStudy = (tab: StudyTab) => { setStudyTab(tab); setActiveTab('studies'); };
+  const goStudy = (tab: StudyTab) => navigate(studyNavItems.find(i => i.id === tab)!.hash);
+  const handleUpdatePet = async (next: PetProfile) => {
+    await db.pet.put(next);
+    setData(prev => prev && { ...prev, pet: next });
+  };
 
   const isDark = data.settings.theme === 'dark';
 
   return (
-    <div className="app-shell">
-      {/* Desktop Sidebar */}
-      <aside className="sidebar" aria-label="Navegação principal">
+    <div className="app-shell" data-collapsed={collapsed}>
+      {menuOpen && <button className="sidebar-backdrop" aria-label="Fechar menu" onClick={() => setMenuOpen(false)} />}
+      <aside className={"sidebar" + (menuOpen ? " sidebar-open" : "")} aria-label="Navegação principal">
         <div>
           <div className="brand-row">
             <div className="brand-mark" aria-hidden="true">
@@ -464,14 +495,14 @@ export default function App() {
             </div>
             <div>
               <div className="brand-title">PediR1</div>
-              <div className="brand-sub">Planner e estudos</div>
+              <div className="brand-sub">Seu Life OS</div>
             </div>
           </div>
 
           <nav className="side-nav">
             {navItems.map((item) => {
               const Icon = item.icon;
-              const active = activeTab === item.id;
+              const active = route.section === item.id;
               return (
                 <button
                   key={item.id}
@@ -479,11 +510,12 @@ export default function App() {
                   className="side-nav-btn"
                   data-active={active}
                   aria-current={active ? 'page' : undefined}
-                  onClick={() => setActiveTab(item.id)}
+                  title={item.label}
+                  onClick={() => navigate(item.hash)}
                 >
                   <span className="side-nav-label">
                     <Icon size={17} />
-                    {item.label}
+                    <span className="side-nav-text">{item.label}</span>
                   </span>
                   {item.badge !== undefined && (
                     <span className={active ? 'badge badge-brand' : 'badge'}>{item.badge}</span>
@@ -492,6 +524,13 @@ export default function App() {
               );
             })}
           </nav>
+          <button type="button" className="side-nav-btn sidebar-collapse" aria-expanded={!collapsed}
+            aria-label={collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'}
+            onClick={() => { const next = !collapsed; setCollapsed(next);
+              localStorage.setItem('pedir1-sidebar', next ? 'recolhida' : 'aberta'); }}>
+            <span className="side-nav-label">{collapsed ? <ChevronRight size={17}/> : <ChevronLeft size={17}/>}
+              <span className="side-nav-text">Recolher menu</span></span>
+          </button>
         </div>
 
         <div className="sidebar-footer">
@@ -535,6 +574,10 @@ export default function App() {
 
       {/* Mobile Top Header */}
       <header className="mobile-header">
+        <button type="button" className="btn btn-secondary btn-icon" aria-label="Abrir menu"
+          aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
+          <Menu size={18} />
+        </button>
         <div className="brand-row" style={{ padding: 0 }}>
           <div className="brand-mark" aria-hidden="true">
             P1
@@ -599,9 +642,14 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'planner' && (
+        {(route.section === 'inicio' || route.section === 'vida' || route.section === 'lazer' || route.section === 'financas') && (
           <Suspense fallback={<div role="status">Abrindo o planner…</div>}>
             <PlannerScreen
+              section={route.section}
+              sub={route.sub}
+              navigate={navigate}
+              lastBackupAt={data.settings.lastBackupAt}
+              onExportBackup={handleExportBackup}
               now={now}
               blocks={blocks}
               reviews={reviews}
@@ -613,13 +661,13 @@ export default function App() {
           </Suspense>
         )}
 
-        {activeTab === 'studies' && <>
+        {route.section === 'estudos' && <>
           <nav className="study-nav" aria-label="Estudos">
             {studyNavItems.map((item) => {
               const Icon = item.icon;
               return (
                 <button key={item.id} type="button" aria-current={studyTab === item.id ? 'page' : undefined}
-                  onClick={() => setStudyTab(item.id)}>
+                  onClick={() => navigate(item.hash)}>
                   <Icon size={15} /> {item.label}
                   {item.badge !== undefined && <span className="badge">{item.badge}</span>}
                 </button>
@@ -635,14 +683,14 @@ export default function App() {
             now={now}
             reviews={reviews}
             blocks={blocks}
-            onGoSchedule={() => setStudyTab('schedule')}
+            onGoSchedule={() => goStudy('schedule')}
             canUndo={undoStack.length > 0}
             onSelectDeck={setActiveDeck}
             onRateCard={handleRateCard}
             onUndo={handleUndo}
             onCycleGoal={handleCycleGoal}
             onToggleRatingMode={handleToggleRatingMode}
-            onGoAdd={() => setStudyTab('add')}
+            onGoAdd={() => goStudy('add')}
           />
         )}
 
@@ -654,7 +702,7 @@ export default function App() {
             reviews={reviews}
             onSaveSchedule={handleSaveSchedule}
             onToggleBlock={handleToggleScheduleBlock}
-            onGoStudy={() => { setActiveDeck('Todos'); setStudyTab('today'); }}
+            onGoStudy={() => { setActiveDeck('Todos'); goStudy('today'); }}
           />
         )}
 
@@ -686,31 +734,12 @@ export default function App() {
         )}
         </>}
 
-        {activeTab === 'clinical' && <ClinicalPocketScreen />}
+        {route.section === 'pet' && <PetScreen pet={data.pet} onUpdatePet={handleUpdatePet}
+          onGoStudy={() => { setActiveDeck('Todos'); goStudy('today'); }} />}
+        {route.section === 'plantao' && <ClinicalPocketScreen />}
 
       </main>
 
-      {/* Mobile Bottom Tab Bar */}
-      <nav className="mobile-bottom-nav" aria-label="Navegação inferior">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const active = activeTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className="mobile-nav-btn"
-              data-active={active}
-              aria-current={active ? 'page' : undefined}
-              onClick={() => setActiveTab(item.id)}
-            >
-              <Icon size={18} />
-              <span>{item.mobileLabel}</span>
-              {item.badge !== undefined && <span className="mobile-nav-dot">{item.badge}</span>}
-            </button>
-          );
-        })}
-      </nav>
 
       {/* Toast Notification */}
       {toast && (

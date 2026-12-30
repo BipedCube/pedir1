@@ -13,7 +13,7 @@ interface Props {
   close: () => void;
 }
 
-const labels = { task: 'Agenda', goal: 'Meta', routine: 'Minha rotina', note: 'Nota', wish: 'Wishlist de comprinhas', name: 'Meu painel' };
+const labels = { task: 'Agenda', goal: 'Meta', routine: 'Minha rotina', note: 'Nota', book: 'Livro', shopping: 'Lista de compras', wish: 'Wishlist de comprinhas', name: 'Meu painel' };
 const areas = ['Pessoal', 'Estudos', 'Trabalho', 'Casa', 'Saúde', 'Leitura', 'Livros', 'Compras', 'Autocuidado', 'Lazer'];
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -42,7 +42,7 @@ export function Editor({ initial, planner, save, close }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [e, set] = useState(initial);
   const [following, setFollowing] = useState(false);
-  const [list, setList] = useState(initial.kind === 'note' ? initial.checklist.map(c => c.text).join('\n') : '');
+  const [list, setList] = useState('checklist' in initial ? initial.checklist.map(c => c.text).join('\n') : '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [covers, setCovers] = useState<{ image: string; title: string; author: string }[]>([]);
@@ -75,7 +75,7 @@ export function Editor({ initial, planner, save, close }: Props) {
         if (!item.days.length) return setError('Escolha pelo menos um dia da semana.');
         if (item.until && item.until < item.from) return setError('Confira as datas de início e fim.');
       }
-      if (item.kind === 'note') {
+      if (item.kind === 'note' || item.kind === 'book' || item.kind === 'shopping') {
         const previous = [...item.checklist];
         const checklist = list.split('\n').map(line => line.trim()).filter(Boolean).map(text => {
           const index = previous.findIndex(c => c.text === text);
@@ -113,7 +113,7 @@ export function Editor({ initial, planner, save, close }: Props) {
           {e.kind === 'routine' && <div className="pl-options">{(['Hábito', 'Treino', 'Desafio'] as const).map(type =>
             <button type="button" key={type} aria-pressed={e.type === type} onClick={() => update({ type,
               until: type === 'Desafio' ? (e.until || shiftDay(e.from, 29)) : e.type === 'Desafio' ? '' : e.until })}>{type}</button>)}</div>}
-          <Field label={e.kind === 'wish' ? 'O que você quer comprar?' : e.kind === 'note' && e.area === 'Livros' ? 'Título do livro' : e.kind === 'note' && e.area === 'Compras' ? 'Nome da lista' : 'Título'}>
+          <Field label={e.kind === 'wish' ? 'O que você quer comprar?' : e.kind === 'book' ? 'Título do livro' : e.kind === 'shopping' ? 'Nome da lista' : 'Título'}>
             <input autoFocus className="input" value={e.title} required maxLength={160} onChange={ev => update({ title: ev.target.value })}/>
           </Field>
           {e.kind === 'task' && <>
@@ -154,18 +154,18 @@ export function Editor({ initial, planner, save, close }: Props) {
               {['Em andamento', 'Concluída', 'Adiada', 'Encerrada'].map(status => <option key={status}>{status}</option>)}
             </select></Field>
           </>}
-          <Field label="Área">
+          {e.kind !== 'book' && e.kind !== 'shopping' && <Field label="Área">
             <input className="input" list="pl-areas" maxLength={48} value={e.area} onChange={ev => update({ area: ev.target.value })}/>
             <datalist id="pl-areas">{[...new Set([...areas, ...planner.entries.map(i => i.area)])].map(a => <option key={a} value={a}/>)}</datalist>
-          </Field>
+          </Field>}
           {(e.kind === 'task' || e.kind === 'goal') && <Field label="Detalhes (opcional)">
             <textarea className="textarea" rows={2} value={e.detail} onChange={ev => update({ detail: ev.target.value })}/></Field>}
-          {e.kind === 'note' && e.area === 'Livros' && <>
+          {e.kind === 'book' && <>
             <div>
               <span className="field-label">Situação do livro</span>
               <div className="pl-options">
                 {(['Quero ler', 'Lendo', 'Terminado'] as const).map(st =>
-                  <button type="button" key={st} aria-pressed={(e.status ?? 'Quero ler') === st}
+                  <button type="button" key={st} aria-pressed={e.status === st}
                     onClick={() => update({ status: st })}>{st}</button>)}
               </div>
             </div>
@@ -173,9 +173,9 @@ export function Editor({ initial, planner, save, close }: Props) {
               <span className="field-label">Sua avaliação</span>
               <div className="pl-stars" role="radiogroup" aria-label="Avaliação em estrelas">
                 {[1, 2, 3, 4, 5].map(n => <button type="button" key={n} role="radio"
-                  aria-checked={(e.rating ?? 0) === n} aria-label={n + (n === 1 ? ' estrela' : ' estrelas')}
-                  onClick={() => update({ rating: (e.rating ?? 0) === n ? 0 : n })}>
-                  <Star size={26} fill={(e.rating ?? 0) >= n ? 'currentColor' : 'none'}/></button>)}
+                  aria-checked={e.rating === n} aria-label={n + (n === 1 ? ' estrela' : ' estrelas')}
+                  onClick={() => update({ rating: e.rating === n ? 0 : n })}>
+                  <Star size={26} fill={e.rating >= n ? 'currentColor' : 'none'}/></button>)}
                 <span className="muted">{e.rating ? e.rating + ' de 5' : 'Toque para avaliar'}</span>
               </div>
             </div>
@@ -232,12 +232,26 @@ export function Editor({ initial, planner, save, close }: Props) {
               }}/>
             </Field>
           </>}
-          {e.kind === 'note' && <>
-            <Field label={e.area === 'Livros' ? 'Autor, onde parei, o que achei' : e.area === 'Compras' ? 'Observações (opcional)' : 'Anotações'}><textarea className="textarea" rows={4} value={e.text} onChange={ev => update({ text: ev.target.value })}/></Field>
-            <Field label={e.area === 'Compras' ? 'Itens da lista (um por linha)' : e.area === 'Livros' ? 'Capítulos ou metas de leitura (uma por linha)' : 'Lista de tarefas (uma por linha)'}><textarea className="textarea" rows={3} value={list} onChange={ev => setList(ev.target.value)}/></Field>
+          {(e.kind === 'note' || e.kind === 'book' || e.kind === 'shopping') && <>
+            <Field label={e.kind === 'book' ? 'Autor, onde parei, o que achei' : e.kind === 'shopping' ? 'Observações (opcional)' : 'Anotações'}><textarea className="textarea" rows={4} value={e.text} onChange={ev => update({ text: ev.target.value })}/></Field>
+            <Field label={e.kind === 'shopping' ? 'Itens da lista (um por linha)' : e.kind === 'book' ? 'Capítulos ou metas de leitura (uma por linha)' : 'Lista de tarefas (uma por linha)'}><textarea className="textarea" rows={3} value={list} onChange={ev => setList(ev.target.value)}/></Field>
             <label className="pl-toggle"><input type="checkbox" checked={e.pinned} onChange={ev => update({ pinned: ev.target.checked })}/>Fixar no início das notas</label>
           </>}
           {e.kind === 'wish' && <>
+            <div className="pl-pair">
+              <Field label="Preço (opcional)"><input className="input" inputMode="decimal" placeholder="Ex.: 49,90"
+                value={e.priceCents != null ? (e.priceCents / 100).toFixed(2).replace('.', ',') : ''}
+                onChange={ev => { const v = ev.target.value.replace(/[^0-9,]/g, ''); const n = parseFloat(v.replace(',', '.'));
+                  update({ priceCents: v && Number.isFinite(n) ? Math.round(n * 100) : null }); }}/></Field>
+              <Field label="Prioridade"><select className="select" value={e.priority ?? 'Média'}
+                onChange={ev => update({ priority: ev.target.value as typeof e.priority })}>
+                {['Baixa', 'Média', 'Alta'].map(pr => <option key={pr}>{pr}</option>)}
+              </select></Field>
+            </div>
+            <Field label="Link (opcional)"><input className="input" type="url" placeholder="https://…" value={e.link ?? ''}
+              onChange={ev => update({ link: ev.target.value.trim() })}/></Field>
+            <label className="pl-toggle"><input type="checkbox" checked={!!e.bought}
+              onChange={ev => update({ bought: ev.target.checked })}/>Já comprei</label>
             <Field label="Foto do aparelho (opcional)"><input type="file" accept="image/*" className="input" disabled={busy} onChange={async ev => {
               const file = ev.target.files?.[0];
               if (!file) return;

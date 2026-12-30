@@ -34,9 +34,31 @@ export interface Note extends Item {
   text: string;
   pinned: boolean;
   checklist: { text: string; done: boolean }[];
-  image?: string; // capa do livro: foto do aparelho (data URL) ou URL https
-  rating?: number; // avaliação do livro, de 0 a 5 estrelas
-  status?: 'Quero ler' | 'Lendo' | 'Terminado'; // situação de leitura do livro
+  // Campos legados: livros/compras antigos eram Note com area 'Livros'/'Compras'.
+  // Continuam aceitos na validação para backups antigos importarem; a migração
+  // (migratePlanner) converte para Book/ShoppingList no carregamento.
+  image?: string;
+  rating?: number;
+  status?: BookStatus;
+}
+
+export type BookStatus = 'Quero ler' | 'Lendo' | 'Terminado';
+
+export interface Book extends Item {
+  kind: 'book';
+  text: string; // autor, onde parei, o que achei
+  pinned: boolean;
+  checklist: { text: string; done: boolean }[];
+  image: string; // capa: foto do aparelho (data URL) ou URL https
+  rating: number; // avaliação de 0 a 5 estrelas
+  status: BookStatus;
+}
+
+export interface ShoppingList extends Item {
+  kind: 'shopping';
+  text: string;
+  pinned: boolean;
+  checklist: { text: string; done: boolean }[]; // itens riscáveis
 }
 
 export interface Routine extends Item {
@@ -52,9 +74,13 @@ export interface Wish extends Item {
   kind: 'wish';
   image: string;
   year: string;
+  priceCents?: number | null; // preço em centavos, sem erro de ponto flutuante
+  link?: string;
+  priority?: 'Baixa' | 'Média' | 'Alta';
+  bought?: boolean;
 }
 
-export type Entry = Task | Goal | Note | Routine | Wish;
+export type Entry = Task | Goal | Note | Book | ShoppingList | Routine | Wish;
 export interface Planner {
   id: 'singleton';
   revision: number;
@@ -127,10 +153,48 @@ export function withoutEntry(entries: Entry[], remove: Entry): Entry[] {
     e.kind === 'goal' && e.yearlyId === remove.id ? { ...e, yearlyId: '' } : e);
 }
 
+// Converte dados antigos (livro/compra como Note, wish sem campos novos) para os
+// tipos próprios, sem perder nenhum campo. Idempotente: rodar de novo não muda nada.
+export function migratePlanner(planner: Planner): Planner {
+  let changed = false;
+  const entries = planner.entries.map((e): Entry => {
+    if (e.kind === 'note' && e.area === 'Livros') {
+      changed = true;
+      return { kind: 'book', id: e.id, title: e.title, area: e.area, text: e.text,
+        pinned: e.pinned, checklist: e.checklist, image: e.image ?? '',
+        rating: e.rating ?? 0, status: e.status ?? 'Quero ler' };
+    }
+    if (e.kind === 'note' && e.area === 'Compras') {
+      changed = true;
+      return { kind: 'shopping', id: e.id, title: e.title, area: e.area, text: e.text,
+        pinned: e.pinned, checklist: e.checklist };
+    }
+    if (e.kind === 'wish' && (e.priceCents === undefined || e.link === undefined ||
+        e.priority === undefined || e.bought === undefined)) {
+      changed = true;
+      return { ...e, priceCents: e.priceCents ?? null, link: e.link ?? '',
+        priority: e.priority ?? 'Média', bought: e.bought ?? false };
+    }
+    return e;
+  });
+  return changed ? { ...planner, entries } : planner;
+}
+
 const isText = (s: unknown): s is string => typeof s === 'string';
 const filled = (s: unknown) => isText(s) && Boolean(s.trim());
 const validDay = (key: string) => isText(key) && /^20\d\d-\d\d-\d\d$/.test(key) && toLocalDateKey(localDay(key)) === key;
 const validTime = (time: string) => isText(time) && (!time || /^([01]\d|2[0-3]):[0-5]\d$/.test(time));
+
+const validChecklist = (list: unknown) => Array.isArray(list) &&
+  list.every(c => filled(c?.text) && typeof c.done === 'boolean');
+const validCover = (image: unknown) => image === '' ||
+  (isText(image) && image.length <= 500000 &&
+    (/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(image) ||
+     (image.length <= 500 && /^https:\/\/[^\s]+$/.test(image))));
+const validLegacyBookFields = (e: Note) =>
+  (e.rating === undefined || (Number.isInteger(e.rating) && e.rating >= 0 && e.rating <= 5)) &&
+  (e.status === undefined || ['Quero ler', 'Lendo', 'Terminado'].includes(e.status)) &&
+  (e.image === undefined || validCover(e.image));
 
 function validEntry(e: Entry): boolean {
   if (!filled(e?.id) || !filled(e.title) || !filled(e.area)) return false;
@@ -144,14 +208,13 @@ function validEntry(e: Entry): boolean {
       return isText(e.period) && /^20\d\d(-(?:0[1-9]|1[0-2]))?$/.test(e.period) &&
         ['Em andamento', 'Concluída', 'Adiada', 'Encerrada'].includes(e.status) && isText(e.yearlyId) && isText(e.detail);
     case 'note':
-      return isText(e.text) && typeof e.pinned === 'boolean' && Array.isArray(e.checklist) &&
-        e.checklist.every(c => filled(c?.text) && typeof c.done === 'boolean') &&
-        (e.rating === undefined || (Number.isInteger(e.rating) && e.rating >= 0 && e.rating <= 5)) &&
-        (e.status === undefined || ['Quero ler', 'Lendo', 'Terminado'].includes(e.status)) &&
-        (e.image === undefined || e.image === '' ||
-          (isText(e.image) && e.image.length <= 500000 &&
-            (/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(e.image) ||
-             (e.image.length <= 500 && /^https:\/\/[^\s]+$/.test(e.image)))));
+    case 'shopping':
+      return isText(e.text) && typeof e.pinned === 'boolean' && validChecklist(e.checklist) &&
+        (e.kind === 'shopping' || validLegacyBookFields(e));
+    case 'book':
+      return isText(e.text) && typeof e.pinned === 'boolean' && validChecklist(e.checklist) &&
+        Number.isInteger(e.rating) && e.rating >= 0 && e.rating <= 5 &&
+        ['Quero ler', 'Lendo', 'Terminado'].includes(e.status) && validCover(e.image);
     case 'routine':
       return ['Hábito', 'Treino', 'Desafio'].includes(e.type) && validDay(e.from) &&
         (e.until === '' || (validDay(e.until) && e.until >= e.from)) &&
@@ -159,7 +222,13 @@ function validEntry(e: Entry): boolean {
         Array.isArray(e.checks) && e.checks.every(validDay) && new Set(e.checks).size === e.checks.length;
     case 'wish':
       return isText(e.year) && /^20\d\d$/.test(e.year) && isText(e.image) &&
-        (!e.image || (e.image.length <= 500000 && /^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(e.image)));
+        (!e.image || (e.image.length <= 500000 && /^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(e.image))) &&
+        (e.priceCents === undefined || e.priceCents === null ||
+          (Number.isSafeInteger(e.priceCents) && e.priceCents >= 0)) &&
+        (e.link === undefined || e.link === '' ||
+          (isText(e.link) && e.link.length <= 500 && /^https?:\/\/[^\s]+$/.test(e.link))) &&
+        (e.priority === undefined || ['Baixa', 'Média', 'Alta'].includes(e.priority)) &&
+        (e.bought === undefined || typeof e.bought === 'boolean');
     default: return false;
   }
 }

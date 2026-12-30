@@ -230,3 +230,6 @@ body:has(.pl-editor[open]) { overflow: hidden; }
 .pl-cover-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 10px; }
 .pl-cover-options button { padding: 6px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--ink-secondary); font-size: 11px; cursor: pointer; text-align: left; }
 .pl-cover-options img { display: block; width: 100%; height: 150px; object-fit: cover; object-position: top; border-radius: 8px; margin-bottom: 6px; }
+.pl-backup { margin-bottom: 14px; }
+.pl-backup h2 { display: flex; align-items: center; gap: 7px; }
+.pl-backup p { margin: 8px 0 0; font-size: 13px; }
