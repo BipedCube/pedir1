@@ -1,6 +1,6 @@
 import { reschedule } from '../../lib/studyLog';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Check, Plus, Trash2, X } from 'lucide-react';
+import { Check, Plus, Search, Star, Trash2, X } from 'lucide-react';
 import { WEEKDAYS } from '../../types';
 import { shiftDay } from '../../lib/studyPlan';
 import { carryGoal, priorities, sortedTasks, withoutEntry, type Entry, type Planner } from '../../lib/planner';
@@ -159,6 +159,44 @@ export function Editor({ initial, planner, save, close }: Props) {
           </Field>
           {(e.kind === 'task' || e.kind === 'goal') && <Field label="Detalhes (opcional)">
             <textarea className="textarea" rows={2} value={e.detail} onChange={ev => update({ detail: ev.target.value })}/></Field>}
+          {e.kind === 'note' && e.area === 'Livros' && <>
+            <div>
+              <span className="field-label">Sua avaliação</span>
+              <div className="pl-stars" role="radiogroup" aria-label="Avaliação em estrelas">
+                {[1, 2, 3, 4, 5].map(n => <button type="button" key={n} role="radio"
+                  aria-checked={(e.rating ?? 0) === n} aria-label={n + (n === 1 ? ' estrela' : ' estrelas')}
+                  onClick={() => update({ rating: (e.rating ?? 0) === n ? 0 : n })}>
+                  <Star size={26} fill={(e.rating ?? 0) >= n ? 'currentColor' : 'none'}/></button>)}
+                <span className="muted">{e.rating ? e.rating + ' de 5' : 'Toque para avaliar'}</span>
+              </div>
+            </div>
+            <Field label="Capa do livro">
+              {e.image && <img className="pl-book-cover-editor" src={e.image} alt={'Capa de ' + (e.title || 'livro')}/>}
+              <div className="pl-cover-actions">
+                <button type="button" className="btn btn-secondary" disabled={busy || !e.title.trim()} onClick={async () => {
+                  setBusy(true); setError('');
+                  try {
+                    const res = await fetch('https://openlibrary.org/search.json?limit=1&fields=cover_i,title,author_name&title=' + encodeURIComponent(e.title.trim()));
+                    const data = await res.json();
+                    const doc = data?.docs?.[0];
+                    if (!doc?.cover_i) { setError('Não achei a capa desse livro. Você pode enviar uma foto da capa.'); return; }
+                    update({ image: 'https://covers.openlibrary.org/b/id/' + doc.cover_i + '-M.jpg',
+                      text: e.text || (doc.author_name?.[0] ? 'Autor(a): ' + doc.author_name[0] : e.text) });
+                  } catch { setError('Não consegui buscar a capa agora. Confira a internet ou envie uma foto.'); }
+                  finally { setBusy(false); }
+                }}><Search size={15}/> Buscar capa pelo nome</button>
+                {e.image && <button type="button" className="btn btn-secondary" onClick={() => update({ image: '' })}>Remover capa</button>}
+              </div>
+              <input type="file" accept="image/*" className="input" disabled={busy} aria-label="Enviar foto da capa" onChange={async ev => {
+                const file = ev.target.files?.[0];
+                if (!file) return;
+                setBusy(true); setError('');
+                try { update({ image: await thumbnail(file) }); }
+                catch { setError('Não consegui abrir essa foto. Tente uma imagem JPEG ou PNG menor.'); }
+                finally { setBusy(false); }
+              }}/>
+            </Field>
+          </>}
           {e.kind === 'note' && <>
             <Field label={e.area === 'Livros' ? 'Autor, onde parei, o que achei' : e.area === 'Compras' ? 'Observações (opcional)' : 'Anotações'}><textarea className="textarea" rows={4} value={e.text} onChange={ev => update({ text: ev.target.value })}/></Field>
             <Field label={e.area === 'Compras' ? 'Itens da lista (um por linha)' : e.area === 'Livros' ? 'Capítulos ou metas de leitura (uma por linha)' : 'Lista de tarefas (uma por linha)'}><textarea className="textarea" rows={3} value={list} onChange={ev => setList(ev.target.value)}/></Field>

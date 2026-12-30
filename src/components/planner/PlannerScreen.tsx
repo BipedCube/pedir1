@@ -132,7 +132,7 @@ export default function PlannerScreen({ now, reviews, blocks, study, schedule, t
       case 'Metas': return edit({ ...base(), kind: 'goal', period, status: 'Em andamento', yearlyId: '', detail: '' });
       case 'Notas': return edit({ ...base(), kind: 'note', pinned: false, text: '', checklist: [] });
       case 'Lazer':
-        if (leisure === 'livros') return edit({ ...base(), kind: 'note', area: 'Livros', pinned: false, text: '', checklist: [] });
+        if (leisure === 'livros') return edit({ ...base(), kind: 'note', area: 'Livros', pinned: false, text: '', checklist: [], image: '', rating: 0 });
         if (leisure === 'compras') return edit({ ...base(), kind: 'note', area: 'Compras', title: 'Lista de compras', pinned: false, text: '', checklist: [] });
         return edit({ ...base(), kind: 'wish', area: 'Lazer', image: '', year: today.slice(0, 4) });
     }
