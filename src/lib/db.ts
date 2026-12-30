@@ -1,4 +1,4 @@
-import { emptyPlanner, validPlanner, type Planner } from './planner';
+import { emptyPlanner, migratePlanner, validPlanner, type Planner } from './planner';
 import { dateOfDay, reviewPlan, rollSchedule, weekday } from './studyPlan';
 import { validateBackup } from './validateBackup';
 import Dexie, { type Table } from 'dexie';
@@ -395,7 +395,8 @@ export async function toggleScheduleBlock(
   });
 }
 
-export async function savePlanner(next: Planner, database: PediR1Database = db) {
+export async function savePlanner(rawNext: Planner, database: PediR1Database = db) {
+  const next = migratePlanner(rawNext);
   if (!validPlanner(next)) throw new Error('Confira os campos e as datas do planner.');
   return database.transaction('rw', database.planner, async () => {
     const current = await database.planner.get('singleton');
@@ -414,7 +415,7 @@ export async function exportFullBackup(database: PediR1Database = db): Promise<E
     version: 1,
     exportedAt: new Date().toISOString(),
     ...data,
-    planner: (await database.planner.get('singleton')) ?? emptyPlanner(),
+    planner: migratePlanner((await database.planner.get('singleton')) ?? emptyPlanner()),
   };
 }
 
@@ -453,7 +454,7 @@ export async function importFullBackup(
       // Older exports contain no planner. Keep the local one in that case.
       if (parsed.planner) {
         const previous = await database.planner.get('singleton');
-        await database.planner.put({ ...parsed.planner, revision: (previous?.revision ?? 0) + 1 });
+        await database.planner.put({ ...migratePlanner(parsed.planner), revision: (previous?.revision ?? 0) + 1 });
       }
       const schedule = parsed.schedule ?? buildInitialSchedule();
       await database.schedule.put(rollSchedule(schedule, toLocalDateKey(new Date())));

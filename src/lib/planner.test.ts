@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PediR1Database, exportFullBackup, importFullBackup, loadAllData, savePlanner } from './db';
 import {
   carryGoal, changeMonth, checkRoutine, emptyPlanner, gap, isPlanned, lighterDay, monthDays,
-  priorities, sortedTasks, validPlanner, withoutEntry, type Task, type Routine, type Goal, type Note
+  migratePlanner, priorities, sortedTasks, validPlanner, withoutEntry, type Book, type Task, type Routine, type Goal, type Note, type Wish
 } from './planner';
 
 const task: Task = {
@@ -45,12 +45,41 @@ describe('Planner pessoal', () => {
     expect(checkRoutine(done, '2026-12-31', '2026-12-31')).toEqual(habit);
   });
   it('aceita livro com capa e avaliação de até cinco estrelas e rejeita avaliação fora da faixa', () => {
-    const book: Note = { kind: 'note', id: 'b', title: 'Quarta Asa', area: 'Livros', text: '',
+    const book: Book = { kind: 'book', id: 'b', title: 'Quarta Asa', area: 'Livros', text: '',
       pinned: false, checklist: [], rating: 5, status: 'Terminado', image: 'https://covers.openlibrary.org/b/id/1-M.jpg' };
     expect(validPlanner({ ...emptyPlanner(), entries: [book] })).toBe(true);
     expect(validPlanner({ ...emptyPlanner(), entries: [{ ...book, rating: 6 }] })).toBe(false);
     expect(validPlanner({ ...emptyPlanner(), entries: [{ ...book, status: 'Lendo' }] })).toBe(true);
     expect(validPlanner({ ...emptyPlanner(), entries: [{ ...book, image: 'http://exemplo.com/capa.jpg' }] })).toBe(false);
+  });
+  it('migra livro, lista de compras e wish antigos sem perder campos, e é idempotente', () => {
+    const legacyBook: Note = { kind: 'note', id: 'b', title: 'Quarta Asa', area: 'Livros',
+      text: 'Autor(a): Rebecca Yarros', pinned: true, checklist: [{ text: 'cap 1', done: true }],
+      rating: 5, status: 'Lendo', image: 'https://covers.openlibrary.org/b/id/1-M.jpg' };
+    const legacyList: Note = { kind: 'note', id: 'c', title: 'Mercado', area: 'Compras',
+      text: '', pinned: false, checklist: [{ text: 'leite', done: false }] };
+    const legacyWish: Wish = { kind: 'wish', id: 'w', title: 'Tênis', area: 'Lazer', image: '', year: '2026' };
+    const note: Note = { kind: 'note', id: 'n', title: 'Ideia', area: 'Pessoal', text: 'x', pinned: false, checklist: [] };
+    const planner = { ...emptyPlanner(), entries: [legacyBook, legacyList, legacyWish, note] };
+    expect(validPlanner(planner)).toBe(true); // backup antigo continua válido
+    const migrated = migratePlanner(planner);
+    expect(migrated.entries[0]).toEqual({ kind: 'book', id: 'b', title: 'Quarta Asa', area: 'Livros',
+      text: 'Autor(a): Rebecca Yarros', pinned: true, checklist: [{ text: 'cap 1', done: true }],
+      rating: 5, status: 'Lendo', image: 'https://covers.openlibrary.org/b/id/1-M.jpg' });
+    expect(migrated.entries[1]).toEqual({ kind: 'shopping', id: 'c', title: 'Mercado', area: 'Compras',
+      text: '', pinned: false, checklist: [{ text: 'leite', done: false }] });
+    expect(migrated.entries[2]).toMatchObject({ kind: 'wish', priceCents: null, link: '', priority: 'Média', bought: false });
+    expect(migrated.entries[3]).toEqual(note);
+    expect(validPlanner(migrated)).toBe(true);
+    expect(migratePlanner(migrated)).toBe(migrated);
+  });
+  it('valida preço, link, prioridade e comprado da wishlist', () => {
+    const wish: Wish = { kind: 'wish', id: 'w', title: 'Tênis', area: 'Lazer', image: '', year: '2026',
+      priceCents: 4990, link: 'https://loja.exemplo/tenis', priority: 'Alta', bought: true };
+    expect(validPlanner({ ...emptyPlanner(), entries: [wish] })).toBe(true);
+    expect(validPlanner({ ...emptyPlanner(), entries: [{ ...wish, priceCents: -1 }] })).toBe(false);
+    expect(validPlanner({ ...emptyPlanner(), entries: [{ ...wish, priceCents: 49.9 }] })).toBe(false);
+    expect(validPlanner({ ...emptyPlanner(), entries: [{ ...wish, link: 'javascript:alert(1)' }] })).toBe(false);
   });
   it('desvincula metas ao trocar de ano e preserva as metas mensais ao excluir a anual', () => {
     expect(carryGoal(goal, 'n')).toMatchObject({ period: '2027-01', yearlyId: '' });
@@ -86,5 +115,18 @@ describe('Persistência do planner', () => {
     await expect(importFullBackup(JSON.stringify(bad), db)).rejects.toThrow('inválido');
     expect((await exportFullBackup(db)).planner).toEqual(saved);
     expect(await db.cards.count()).toBe(data.cards.length);
+  });
+  it('importa backup antigo com livro como nota e grava já migrado', async () => {
+    const data = await exportFullBackup(db);
+    const old = { ...data, planner: { ...emptyPlanner(), entries: [
+      { kind: 'note', id: 'b', title: 'Quarta Asa', area: 'Livros', text: '', pinned: false,
+        checklist: [], rating: 4, status: 'Terminado', image: '' },
+      { kind: 'wish', id: 'w', title: 'Tênis', area: 'Lazer', image: '', year: '2026' },
+    ] } };
+    await importFullBackup(JSON.stringify(old), db);
+    const stored = await db.planner.get('singleton');
+    expect(stored?.entries[0]).toMatchObject({ kind: 'book', rating: 4, status: 'Terminado' });
+    expect(stored?.entries[1]).toMatchObject({ kind: 'wish', bought: false, priority: 'Média' });
+    expect(validPlanner(stored!)).toBe(true);
   });
 });

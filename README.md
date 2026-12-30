@@ -10,15 +10,15 @@ Aplicativo **PWA offline-first** de flashcards com repetição espaçada real (*
 
 Compare as telas de computador e celular no [tema claro](docs/tema-claro.svg) e no [tema escuro](docs/tema-escuro.svg). As ilustrações usam dados de exemplo.
 
-## Meu planner
+## Life OS pessoal
 
-Na versão de teste, o painel abre com a rotina e os estudos do dia. Use o lápis ao lado da saudação para colocar seu nome. Toque no título de cada item para editar ou excluir e no quadrado para marcar como concluído.
+A navegação lateral (recolhível no computador, menu ao tocar no iPhone) reúne **Início**, **Estudos**, **Vida pessoal** (agenda, hábitos, metas e notas), **Lazer**, **Finanças**, **Pet** e **Plantão Clínico**. Cada área tem endereço próprio (ex.: `#/lazer/livros`), então recarregar ou favoritar volta ao mesmo lugar. O **Início** abre com a rotina e os estudos do dia e um cartão de backup com a data do último e exportação em um toque. com a rotina e os estudos do dia. Use o lápis ao lado da saudação para colocar seu nome. Toque no título de cada item para editar ou excluir e no quadrado para marcar como concluído.
 
 - **Painel** reúne as três prioridades da semana, tarefas, compromissos, hábitos, próxima prova e a meta real de flashcards. As marcações dos blocos de estudo também aparecem no cronograma.
 - **Agenda** organiza tarefas, compromissos e provas por dia, semana, mês e área. A sugestão para adiar tarefas sem horário nem prioridade considera os próximos sete dias e só move o item ao tocar em **Mover**.
 - **Hábitos** permite escolher dias da semana, treinos e desafios com data final. Toque no dia para registrar a atividade.
 - **Metas** liga objetivos mensais aos anuais. Ao adiar, o histórico continua no período anterior.
-- **Notas** aceita listas, busca e notas fixadas. **Lazer** reúne a wishlist de comprinhas (com foto opcional), os livros (com capa buscada pelo nome ou foto do aparelho e avaliação de até cinco estrelas) e as listas de compras pessoais.
+- **Notas** aceita listas, busca e notas fixadas. **Lazer** reúne a wishlist de comprinhas (foto opcional, preço, link, prioridade e já comprei), os livros (capa buscada pelo nome ou foto do aparelho, miniatura acima do título, avaliação de até cinco estrelas e situação Quero ler/Lendo/Terminado com filtro por cor) e as listas de compras pessoais.
 
 Os dados ficam no navegador e no aparelho em uso. Não há sincronização automática. Em **Estudos → Biblioteca**, use **Backup (.json)** para salvar uma cópia privada e **Restaurar** no outro aparelho. A restauração substitui os dados dos estudos e, se o arquivo incluir o planner, também substitui o planner local. Um arquivo antigo sem planner preserva o planner local.
 

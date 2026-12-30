@@ -1379,3 +1379,33 @@ button {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 .planner-details a { color: var(--brand-link); padding-block: 6px; }
+
+/* Life OS fase 1: lateral recolhível no computador, gaveta no iPhone */
+.sidebar-backdrop { display: none; }
+.sidebar-collapse { margin-top: 10px; }
+@media (max-width: 819px) {
+  .sidebar {
+    display: flex; flex-direction: column; justify-content: space-between;
+    position: fixed; top: 0; left: 0; bottom: 0; z-index: 60; width: min(280px, 85vw);
+    padding: calc(18px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom));
+    background-color: var(--surface); border-right: 1px solid var(--border);
+    transform: translateX(-105%); transition: transform 180ms ease; overflow-y: auto;
+  }
+  .sidebar-open { transform: none; box-shadow: 0 0 40px rgb(0 0 0 / 25%); }
+  .sidebar-backdrop {
+    display: block; position: fixed; inset: 0; z-index: 55; border: none;
+    background: rgb(0 0 0 / 35%); cursor: pointer;
+  }
+  .sidebar-collapse { display: none; }
+  .main-wrap { padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 820px) {
+  .app-shell[data-collapsed='true'] .sidebar { width: 72px; padding: 18px 10px; }
+  .app-shell[data-collapsed='true'] .side-nav-text,
+  .app-shell[data-collapsed='true'] .brand-title,
+  .app-shell[data-collapsed='true'] .brand-sub,
+  .app-shell[data-collapsed='true'] .status-box { display: none; }
+  .app-shell[data-collapsed='true'] .side-nav-btn { justify-content: center; }
+}
+.pl-wish-bought { opacity: .65; }
+.pl-wish-bought span { text-decoration: line-through; }
