@@ -1,5 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#127A52" />
-  <rect x="36" y="36" width="440" height="440" rx="84" fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="8" />
-  <text x="256" y="318" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="224" fill="#FFFFFF" letter-spacing="-8">P1</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="PediR1">
+  <rect width="512" height="512" rx="112" fill="#a84468"/>
+  <clipPath id="mask"><rect width="512" height="512" rx="112"/></clipPath>
+  <circle clip-path="url(#mask)" cx="430" cy="60" r="159" fill="#bd597a"/>
+  <path fill="#fff" fill-rule="evenodd" d="M103 155H184A65 65 0 0 1 184 285H151V337H103ZM151 192V248H177A28 28 0 0 0 177 192Z"/>
+  <path fill="#fff" d="M271 180L326 155H364V298H409V337H271V298H318V205L271 224Z"/>
+  <rect x="168" y="393" width="176" height="22" rx="11" fill="#f8c9d8"/>
 </svg>

@@ -178,56 +178,71 @@ export function TodayScreen({
             {now.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
           </p>
         </div>
-        <span className="badge badge-brand" title="Dias seguidos com revisões">
-          <Flame size={14} />
-          {stats.streakDays} {stats.streakDays === 1 ? 'dia' : 'dias'}
-        </span>
       </div>
 
-      <section className="card card-compact study-plan" aria-label="Plano de hoje">
-        <div className="row-between">
-          <div>
-            <div className="plan-label">
-              {reviews.mode === 'off' ? 'Folga · revisão opcional'
-                : reviews.mode === 'shift' ? 'Plantão · meta leve' : 'Meta de hoje'}
+      <section className="study-plan" aria-label="Plano de hoje">
+        <div className="plan-tile plan-goal">
+          <div className="row-between">
+            <div>
+              <div className="plan-label">
+                {reviews.mode === 'off' ? 'Folga · revisão opcional'
+                  : reviews.mode === 'shift' ? 'Plantão · meta leve' : 'Meta de hoje'}
+              </div>
+              <h2 className="plan-number">
+                {reviews.target ? <>{reviews.completed} de {reviews.target} {reviews.target === 1 ? 'card' : 'cards'}</>
+                  : 'Sem cards previstos'}
+                {reviews.percent !== null && <span>{reviews.percent}%</span>}
+              </h2>
             </div>
-            <h2 className="plan-number">
-              {reviews.target ? <>{reviews.completed} de {reviews.target} {reviews.target === 1 ? 'card' : 'cards'}</>
-                : 'Sem cards previstos'}
-              {reviews.percent !== null && <span>{reviews.percent}%</span>}
-            </h2>
+            <button type="button" className="btn btn-secondary btn-sm"
+              title="Alterar a meta base de estudo entre 10, 20 e 30 cards"
+              aria-label={`Alterar meta base de ${settings.dailyGoal} cards. Opções de 10, 20 ou 30`}
+              onClick={() => void onCycleGoal()}>
+              <RefreshCcw size={13} /> Base {settings.dailyGoal}
+            </button>
           </div>
-          <button type="button" className="btn btn-secondary btn-sm"
-            title="Alterar a meta base de estudo entre 10, 20 e 30 cards"
-            aria-label={`Alterar meta base de ${settings.dailyGoal} cards. Opções de 10, 20 ou 30`}
-            onClick={() => void onCycleGoal()}>
-            <RefreshCcw size={13} /> Base {settings.dailyGoal}
-          </button>
+          <div className="progress-track" aria-hidden="true">
+            <div className="progress-fill" style={{ width: `${reviews.percent ?? 0}%` }} />
+          </div>
+          <div className="plan-caption" aria-live="polite">
+            {reviews.extra > 0
+              ? `${reviews.base} da base + ${reviews.extra} para recuperar o atraso. `
+              : reviews.mode === 'study' && reviews.base < settings.dailyGoal
+                ? 'Meta ajustada aos cards disponíveis hoje. ' : ''}
+            {reviews.overdue > 0
+              ? `${reviews.overdue} ${reviews.overdue === 1 ? 'card da fila anterior' : 'cards da fila anterior'}.`
+              : 'Cada card conta uma vez por dia, em todos os baralhos.'}
+          </div>
         </div>
-        <div className="progress-track" aria-hidden="true">
-          <div className="progress-fill" style={{ width: `${reviews.percent ?? 0}%` }} />
-        </div>
-        <div className="plan-caption" aria-live="polite">
-          {reviews.extra > 0
-            ? `${reviews.base} da base + ${reviews.extra} para recuperar o atraso. `
-            : reviews.mode === 'study' && reviews.base < settings.dailyGoal
-              ? 'Meta ajustada aos cards disponíveis hoje. ' : ''}
-          {reviews.overdue > 0
-            ? `${reviews.overdue} ${reviews.overdue === 1 ? 'card da fila anterior' : 'cards da fila anterior'}.`
-            : 'Cada card conta uma vez por dia, em todos os baralhos.'}
-        </div>
-        <button type="button" className="plan-agenda" onClick={onGoSchedule}>
-          <CalendarDays size={19} />
-          <span>
-            <strong>
-              {blocks.todayBlocks.length ? `Blocos de hoje · ${blockDone}/${blocks.todayBlocks.length}` : 'Ver agenda'}
-              {isRecovery && ' · 1 retomada'}
-            </strong>
-            <small>{nextBlock?.title ?? (blocks.todayBlocks.length ? 'Blocos de hoje concluídos'
-              : blocks.pending.length ? 'Consulte a próxima retomada' : 'Nenhum bloco obrigatório hoje')}</small>
+
+        <button type="button" className="plan-tile plan-agenda" onClick={onGoSchedule}>
+          <span className="plan-label">
+            <CalendarDays size={16} aria-hidden="true" />
+            Blocos de hoje
+            <ChevronRight size={16} aria-hidden="true" />
           </span>
-          <ChevronRight size={18} />
+          <span className="plan-number">
+            {blocks.todayBlocks.length ? `${blockDone} de ${blocks.todayBlocks.length}` : 'Ver agenda'}
+          </span>
+          <small className="plan-caption">
+            {isRecovery && '1 retomada · '}
+            {nextBlock?.title ?? (blocks.todayBlocks.length ? 'Blocos de hoje concluídos'
+              : blocks.pending.length ? 'Consulte a próxima retomada' : 'Nenhum bloco obrigatório hoje')}
+          </small>
         </button>
+
+        <div className="plan-tile plan-streak">
+          <div className="plan-label"><Flame size={16} aria-hidden="true" /> Sequência</div>
+          <div className="plan-number">
+            {stats.streakDays} {stats.streakDays === 1 ? 'dia' : 'dias'}
+          </div>
+          <div className="plan-caption">Dias seguidos de revisão</div>
+          <div className="streak-week" aria-hidden="true">
+            {stats.last7Days.map(day => (
+              <span key={day.key} data-studied={day.count > 0} title={`${day.label} · ${day.count} ${day.count === 1 ? 'revisão' : 'revisões'}`} />
+            ))}
+          </div>
+        </div>
       </section>
 
       {/* Deck filter strip */}
@@ -446,7 +461,7 @@ export function TodayScreen({
       {/* Real Metrics + Compact Mascot Row */}
       <div className="two-col">
         {/* 100% Real 7-day history */}
-        <div className="card card-compact stack-md">
+        <div className="card card-compact stack-md history-panel">
           <div className="row-between">
             <div>
               <h2 className="card-title">Revisões nos últimos 7 dias</h2>
@@ -512,7 +527,7 @@ export function TodayScreen({
         </div>
 
         {/* Mini Companheiro Card */}
-        <div className="card card-compact stack-md" style={{ justifyContent: 'space-between' }}>
+        <div className="card card-compact stack-md pet-panel" style={{ justifyContent: 'space-between' }}>
           <div className="row-between" style={{ alignItems: 'flex-start' }}>
             <div className="stack-sm" style={{ flex: 1, minWidth: 0 }}>
               <div className="row-gap">

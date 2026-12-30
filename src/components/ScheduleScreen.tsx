@@ -127,7 +127,7 @@ export function ScheduleScreen({
         </button>
       </div>
 
-      <section className="card card-compact stack-sm" aria-label="Aproveitamento da agenda">
+      <section className="card card-compact stack-sm history-panel" aria-label="Aproveitamento da agenda">
         <div className="row-between">
           <div className="row-gap">
             <CalendarDays size={17} style={{ color: 'var(--brand-link)' }} />

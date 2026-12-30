@@ -6,6 +6,10 @@ Aplicativo **PWA offline-first** de flashcards com repetição espaçada real (*
 
 ---
 
+## Paleta do PediR1
+
+Compare as telas de computador e celular no [tema claro](docs/tema-claro.svg) e no [tema escuro](docs/tema-escuro.svg). As ilustrações usam dados de exemplo.
+
 ## Como acompanhar o plano
 
 A aba **Hoje** mostra quantos cards diferentes você estudou e qual é a próxima atividade. Toque em **Base** para alternar entre 10, 20 e 30 cards. Toque no quadro de blocos para abrir a agenda. As revisões já estudadas que voltam à fila têm prioridade sobre novos cards.
@@ -47,7 +51,7 @@ O Plantão Clínico é material de estudo. Verifique a bula específica, os limi
 1. Abra o link https://bipedcube.github.io/pedir1/ no **Safari** do iPhone.
 2. Toque no botão **Compartilhar** (quadrado com seta para cima, na barra inferior).
 3. Toque em **Adicionar à Tela de Início** → **Adicionar**.
-4. O **PediR1** passa a abrir em tela cheia com o ícone verde, funcionando mesmo **offline** no plantão.
+4. O **PediR1** passa a abrir em tela cheia com o ícone rosé, funcionando mesmo **offline** no plantão.
 
 > **Dica de segurança:** os seus flashcards, datas do FSRS, resumos e mascote ficam salvos localmente no seu aparelho (IndexedDB). Use o botão **Backup .json** na aba **Biblioteca** periodicamente para guardar uma cópia no iCloud / Arquivos ou transferir para outro aparelho.
 

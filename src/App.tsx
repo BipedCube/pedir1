@@ -148,13 +148,13 @@ export default function App() {
   useEffect(() => { window.scrollTo(0, 0); }, [activeTab]);
 
   useEffect(() => {
-    if (!data) return;
+    if (!data?.settings.theme) return;
     document.documentElement.setAttribute('data-theme', data.settings.theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', data.settings.theme === 'dark' ? '#0b1310' : '#117A50');
+      meta.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
     }
-  }, [data]);
+  }, [data?.settings.theme]);
 
   useEffect(() => {
     const onOnline = () => setIsOnline(true);

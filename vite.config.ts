@@ -22,8 +22,8 @@ export default defineConfig({
         short_name: 'PediR1',
         description:
           'Flashcards com repetição espaçada FSRS, resumos e companheiro de estudos 100% offline.',
-        theme_color: '#117A50',
-        background_color: '#F4F8F6',
+        theme_color: '#fcfaf7',
+        background_color: '#fcfaf7',
         display: 'standalone',
         orientation: 'portrait-primary',
         lang: 'pt-BR',
