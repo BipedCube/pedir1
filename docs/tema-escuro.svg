@@ -4,223 +4,223 @@
 <rect width="358" height="44"/>
 </clipPath>
 </defs>
-<rect x="0" y="0" width="1654" height="902" rx="0" fill="#352e3a"/>
-<text x="28" y="35" fill="#ebdfe8" font-size="16" text-anchor="start" font-weight="500">PediR1   /   Tema escuro   ·   Estudo de cores com dados de exemplo</text>
+<rect x="0" y="0" width="1654" height="902" rx="0" fill="#303032"/>
+<text x="28" y="35" fill="#d9d7d6" font-size="16" text-anchor="start" font-weight="500">PediR1   /   Tema escuro   ·   Estudo de cores com dados de exemplo</text>
 <g transform="translate(28 60)">
-<rect x="0" y="0" width="1180" height="814" rx="16" fill="#201b23" stroke="#4c414f"/>
-<rect x="0" y="0" width="240" height="814" rx="16" fill="#2a242e" stroke="#4c414f"/>
+<rect x="0" y="0" width="1180" height="814" rx="16" fill="#1e1e20" stroke="#414043"/>
+<rect x="0" y="0" width="240" height="814" rx="16" fill="#272729" stroke="#414043"/>
 <g transform="translate(22 24)">
-<rect x="0" y="0" width="38" height="38" rx="10" fill="#f0a5bc"/>
-<text x="19" y="23.95" fill="#451c2d" font-size="15" text-anchor="middle" font-weight="600">P1</text>
-<text x="48" y="17" fill="#fff6f9" font-size="21" text-anchor="start" font-family="Georgia, serif">PediR1</text>
-<text x="48" y="35" fill="#cdbdca" font-size="12" text-anchor="start" font-weight="400">Pediatria &amp; Concursos</text>
+<rect x="0" y="0" width="38" height="38" rx="10" fill="#c5a9b2"/>
+<text x="19" y="23.95" fill="#30272b" font-size="15" text-anchor="middle" font-weight="600">P1</text>
+<text x="48" y="17" fill="#f3f1ef" font-size="21" text-anchor="start" font-family="Georgia, serif">PediR1</text>
+<text x="48" y="35" fill="#bcbabd" font-size="12" text-anchor="start" font-weight="400">Pediatria &amp; Concursos</text>
 </g>
-<rect x="14" y="86" width="212" height="42" rx="12" fill="#503042"/>
-<path transform="translate(26 98) scale(0.75)" d="M3 7 12 2 21 7 12 12Z M3 12l9 5 9-5 M3 17l9 5 9-5" fill="none" stroke="#ffb5cb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="55" y="112" fill="#ffb5cb" font-size="14" text-anchor="start" font-weight="600">Hoje</text>
-<rect x="190" y="97" width="22" height="20" rx="11" fill="#f0a5bc"/>
-<text x="201" y="110.63" fill="#451c2d" font-size="11" text-anchor="middle" font-weight="600">4</text>
-<path transform="translate(26 144) scale(0.75)" d="M5 3H3v5a5 5 0 0 0 10 0V3h-2M8 13v2a6 6 0 0 0 12 0v-2 M20 13a2 2 0 1 0-.1 0" fill="none" stroke="#ebdfe8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="55" y="158" fill="#ebdfe8" font-size="14" text-anchor="start" font-weight="500">Plantão Clínico</text>
-<path transform="translate(26 190) scale(0.75)" d="M3 5h18v16H3z M3 10h18 M8 3v4 M16 3v4 M8 14h1 M15 14h1 M8 17h1" fill="none" stroke="#ebdfe8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="55" y="204" fill="#ebdfe8" font-size="14" text-anchor="start" font-weight="500">Cronograma</text>
-<path transform="translate(26 236) scale(0.75)" d="M12 22a10 10 0 1 0-.1 0 M7 12h10 M12 7v10" fill="none" stroke="#ebdfe8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="55" y="250" fill="#ebdfe8" font-size="14" text-anchor="start" font-weight="500">Adicionar</text>
-<path transform="translate(26 282) scale(0.75)" d="M4 4v16 M8 4v16 M12 4v16 M16 4l4 16" fill="none" stroke="#ebdfe8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="55" y="296" fill="#ebdfe8" font-size="14" text-anchor="start" font-weight="500">Biblioteca</text>
-<path transform="translate(26 328) scale(0.75)" d="M12 21 3 12C-3 4 7-1 12 6 17-1 27 4 21 12Z" fill="none" stroke="#ebdfe8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="55" y="342" fill="#ebdfe8" font-size="14" text-anchor="start" font-weight="500">Companheiro</text>
-<rect x="190" y="327" width="22" height="20" rx="11" fill="#352e3a"/>
-<text x="201" y="340.63" fill="#ebdfe8" font-size="11" text-anchor="middle" font-weight="600">3</text>
-<rect x="14" y="672" width="212" height="78" rx="12" fill="#403527" stroke="#4c414f"/>
+<rect x="14" y="86" width="212" height="42" rx="12" fill="#393236"/>
+<path transform="translate(26 98) scale(0.75)" d="M3 7 12 2 21 7 12 12Z M3 12l9 5 9-5 M3 17l9 5 9-5" fill="none" stroke="#dec3cc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="55" y="112" fill="#dec3cc" font-size="14" text-anchor="start" font-weight="600">Hoje</text>
+<rect x="190" y="97" width="22" height="20" rx="11" fill="#c5a9b2"/>
+<text x="201" y="110.63" fill="#30272b" font-size="11" text-anchor="middle" font-weight="600">4</text>
+<path transform="translate(26 144) scale(0.75)" d="M5 3H3v5a5 5 0 0 0 10 0V3h-2M8 13v2a6 6 0 0 0 12 0v-2 M20 13a2 2 0 1 0-.1 0" fill="none" stroke="#d9d7d6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="55" y="158" fill="#d9d7d6" font-size="14" text-anchor="start" font-weight="500">Plantão Clínico</text>
+<path transform="translate(26 190) scale(0.75)" d="M3 5h18v16H3z M3 10h18 M8 3v4 M16 3v4 M8 14h1 M15 14h1 M8 17h1" fill="none" stroke="#d9d7d6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="55" y="204" fill="#d9d7d6" font-size="14" text-anchor="start" font-weight="500">Cronograma</text>
+<path transform="translate(26 236) scale(0.75)" d="M12 22a10 10 0 1 0-.1 0 M7 12h10 M12 7v10" fill="none" stroke="#d9d7d6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="55" y="250" fill="#d9d7d6" font-size="14" text-anchor="start" font-weight="500">Adicionar</text>
+<path transform="translate(26 282) scale(0.75)" d="M4 4v16 M8 4v16 M12 4v16 M16 4l4 16" fill="none" stroke="#d9d7d6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="55" y="296" fill="#d9d7d6" font-size="14" text-anchor="start" font-weight="500">Biblioteca</text>
+<path transform="translate(26 328) scale(0.75)" d="M12 21 3 12C-3 4 7-1 12 6 17-1 27 4 21 12Z" fill="none" stroke="#d9d7d6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="55" y="342" fill="#d9d7d6" font-size="14" text-anchor="start" font-weight="500">Companheiro</text>
+<rect x="190" y="327" width="22" height="20" rx="11" fill="#303032"/>
+<text x="201" y="340.63" fill="#d9d7d6" font-size="11" text-anchor="middle" font-weight="600">3</text>
+<rect x="14" y="672" width="212" height="78" rx="12" fill="#1e1e20" stroke="#414043"/>
 <rect x="27" y="689" width="8" height="8" rx="4" fill="#94e1bf"/>
-<text x="42" y="697" fill="#fff6f9" font-size="13" text-anchor="start" font-weight="600">Online</text>
-<text x="210" y="697" fill="#cdbdca" font-size="11" text-anchor="end" font-weight="400">FSRS</text>
-<text x="27" y="718" fill="#cdbdca" font-size="11" text-anchor="start" font-weight="400">Dados salvos localmente no</text>
-<text x="27" y="734" fill="#cdbdca" font-size="11" text-anchor="start" font-weight="400">dispositivo (IndexedDB).</text>
-<rect x="14" y="760" width="212" height="35" rx="8" fill="#2a242e" stroke="#4c414f"/>
-<text x="120" y="781.46" fill="#fff6f9" font-size="12" text-anchor="middle" font-weight="600">Tema Claro</text>
-<path transform="translate(50 769) scale(0.6666666666666666)" d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z" fill="none" stroke="#fff6f9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="42" y="697" fill="#f3f1ef" font-size="13" text-anchor="start" font-weight="600">Online</text>
+<text x="210" y="697" fill="#bcbabd" font-size="11" text-anchor="end" font-weight="400">FSRS</text>
+<text x="27" y="718" fill="#bcbabd" font-size="11" text-anchor="start" font-weight="400">Dados salvos localmente no</text>
+<text x="27" y="734" fill="#bcbabd" font-size="11" text-anchor="start" font-weight="400">dispositivo (IndexedDB).</text>
+<rect x="14" y="760" width="212" height="35" rx="8" fill="#272729" stroke="#414043"/>
+<text x="120" y="781.46" fill="#f3f1ef" font-size="12" text-anchor="middle" font-weight="600">Tema Claro</text>
+<path transform="translate(50 769) scale(0.6666666666666666)" d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z" fill="none" stroke="#f3f1ef" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
 <g transform="translate(272 27)">
-<text x="0" y="30" fill="#fff6f9" font-size="34" text-anchor="start" font-family="Georgia, serif">Hoje</text>
-<text x="0" y="53" fill="#cdbdca" font-size="13" text-anchor="start" font-weight="400">quarta-feira, 30 de dezembro</text>
+<text x="0" y="30" fill="#f3f1ef" font-size="34" text-anchor="start" font-family="Georgia, serif">Hoje</text>
+<text x="0" y="53" fill="#bcbabd" font-size="13" text-anchor="start" font-weight="400">quarta-feira, 30 de dezembro</text>
 </g>
 <g transform="translate(272 102)">
-<rect x="0" y="0" width="358" height="142" rx="16" fill="#472d3d"/>
-<text x="16" y="27" fill="#ffb5cb" font-size="11" text-anchor="start" font-weight="600">META DE HOJE</text>
-<text x="16" y="62" fill="#fff6f9" font-size="27" text-anchor="start" font-family="Georgia, serif">4 de 8 cards</text>
-<text x="156" y="61" fill="#ffb5cb" font-size="13" text-anchor="start" font-weight="600">50%</text>
-<rect x="260" y="17" width="82" height="36" rx="9" fill="#2a242e" stroke="#4c414f"/>
-<text x="301" y="38.96" fill="#ffb5cb" font-size="12" text-anchor="middle" font-weight="600">↻  Base 20</text>
-<rect x="16" y="78" width="326" height="6" rx="3" fill="#665361"/>
-<rect x="16" y="78" width="163" height="6" rx="3" fill="#f0a5bc"/>
-<text x="16" y="106" fill="#ebdfe8" font-size="12" text-anchor="start" font-weight="400">Cada card conta uma vez por dia,</text>
-<text x="16" y="123" fill="#ebdfe8" font-size="12" text-anchor="start" font-weight="400">em todos os baralhos.</text>
+<rect x="0" y="0" width="358" height="142" rx="16" fill="#332e30" stroke="#f3f1ef" stroke-opacity="0.06"/>
+<text x="16" y="27" fill="#dec3cc" font-size="11" text-anchor="start" font-weight="600">META DE HOJE</text>
+<text x="16" y="62" fill="#f3f1ef" font-size="27" text-anchor="start" font-family="Georgia, serif">4 de 8 cards</text>
+<text x="156" y="61" fill="#dec3cc" font-size="13" text-anchor="start" font-weight="600">50%</text>
+<rect x="260" y="17" width="82" height="36" rx="9" fill="#272729" stroke="#414043"/>
+<text x="301" y="38.96" fill="#dec3cc" font-size="12" text-anchor="middle" font-weight="600">↻  Base 20</text>
+<rect x="16" y="78" width="326" height="6" rx="3" fill="#484548"/>
+<rect x="16" y="78" width="163" height="6" rx="3" fill="#c5a9b2"/>
+<text x="16" y="106" fill="#d9d7d6" font-size="12" text-anchor="start" font-weight="400">Cada card conta uma vez por dia,</text>
+<text x="16" y="123" fill="#d9d7d6" font-size="12" text-anchor="start" font-weight="400">em todos os baralhos.</text>
 </g>
 <g transform="translate(644 102)">
-<rect x="0" y="0" width="274" height="142" rx="16" fill="#39324e"/>
-<path transform="translate(13 14) scale(0.6666666666666666)" d="M3 5h18v16H3z M3 10h18 M8 3v4 M16 3v4 M8 14h1 M15 14h1 M8 17h1" fill="none" stroke="#d5c7ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="35" y="27" fill="#d5c7ff" font-size="11" text-anchor="start" font-weight="600">BLOCOS DE HOJE</text>
-<path transform="translate(244 15) scale(0.625)" d="M9 5l7 7-7 7" fill="none" stroke="#d5c7ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="15" y="60" fill="#fff6f9" font-size="28" text-anchor="start" font-family="Georgia, serif">1 de 3</text>
-<text x="15" y="84" fill="#ebdfe8" font-size="12" text-anchor="start" font-weight="400">Revisão de pediatria</text>
-<text x="15" y="100" fill="#ebdfe8" font-size="12" text-anchor="start" font-weight="400">e questões de prova</text>
+<rect x="0" y="0" width="274" height="142" rx="16" fill="#2f2f35" stroke="#f3f1ef" stroke-opacity="0.06"/>
+<path transform="translate(13 14) scale(0.6666666666666666)" d="M3 5h18v16H3z M3 10h18 M8 3v4 M16 3v4 M8 14h1 M15 14h1 M8 17h1" fill="none" stroke="#ccc9d9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="35" y="27" fill="#ccc9d9" font-size="11" text-anchor="start" font-weight="600">BLOCOS DE HOJE</text>
+<path transform="translate(244 15) scale(0.625)" d="M9 5l7 7-7 7" fill="none" stroke="#ccc9d9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="15" y="60" fill="#f3f1ef" font-size="28" text-anchor="start" font-family="Georgia, serif">1 de 3</text>
+<text x="15" y="84" fill="#d9d7d6" font-size="12" text-anchor="start" font-weight="400">Revisão de pediatria</text>
+<text x="15" y="100" fill="#d9d7d6" font-size="12" text-anchor="start" font-weight="400">e questões de prova</text>
 </g>
 <g transform="translate(932 102)">
-<rect x="0" y="0" width="216" height="142" rx="16" fill="#403527"/>
-<path transform="translate(13 14) scale(0.6666666666666666)" d="M12 2C8 6 12 8 8 11Q6 10 6 7C-4 24 24 27 19 12Q17 7 12 2Z" fill="none" stroke="#f7d388" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="35" y="27" fill="#f7d388" font-size="11" text-anchor="start" font-weight="600">SEQUÊNCIA</text>
-<text x="15" y="60" fill="#fff6f9" font-size="28" text-anchor="start" font-family="Georgia, serif">3 dias</text>
-<text x="15" y="84" fill="#ebdfe8" font-size="12" text-anchor="start" font-weight="400">Dias seguidos de revisão</text>
-<rect x="15" y="121" width="23.142857142857142" height="6" rx="3" fill="#665361"/>
-<rect x="42.14285714285714" y="121" width="23.142857142857142" height="6" rx="3" fill="#665361"/>
-<rect x="69.28571428571428" y="121" width="23.142857142857142" height="6" rx="3" fill="#665361"/>
-<rect x="96.42857142857143" y="121" width="23.142857142857142" height="6" rx="3" fill="#665361"/>
-<rect x="123.57142857142857" y="121" width="23.142857142857142" height="6" rx="3" fill="#f7d388"/>
-<rect x="150.71428571428572" y="121" width="23.142857142857142" height="6" rx="3" fill="#f7d388"/>
-<rect x="177.85714285714286" y="121" width="23.142857142857142" height="6" rx="3" fill="#f7d388"/>
+<rect x="0" y="0" width="216" height="142" rx="16" fill="#33312b" stroke="#f3f1ef" stroke-opacity="0.06"/>
+<path transform="translate(13 14) scale(0.6666666666666666)" d="M12 2C8 6 12 8 8 11Q6 10 6 7C-4 24 24 27 19 12Q17 7 12 2Z" fill="none" stroke="#d9d1ba" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="35" y="27" fill="#d9d1ba" font-size="11" text-anchor="start" font-weight="600">SEQUÊNCIA</text>
+<text x="15" y="60" fill="#f3f1ef" font-size="28" text-anchor="start" font-family="Georgia, serif">3 dias</text>
+<text x="15" y="84" fill="#d9d7d6" font-size="12" text-anchor="start" font-weight="400">Dias seguidos de revisão</text>
+<rect x="15" y="121" width="23.142857142857142" height="6" rx="3" fill="#484548"/>
+<rect x="42.14285714285714" y="121" width="23.142857142857142" height="6" rx="3" fill="#484548"/>
+<rect x="69.28571428571428" y="121" width="23.142857142857142" height="6" rx="3" fill="#484548"/>
+<rect x="96.42857142857143" y="121" width="23.142857142857142" height="6" rx="3" fill="#484548"/>
+<rect x="123.57142857142857" y="121" width="23.142857142857142" height="6" rx="3" fill="#d9d1ba"/>
+<rect x="150.71428571428572" y="121" width="23.142857142857142" height="6" rx="3" fill="#d9d1ba"/>
+<rect x="177.85714285714286" y="121" width="23.142857142857142" height="6" rx="3" fill="#d9d1ba"/>
 </g>
 <g transform="translate(272 264)">
-<rect x="0" y="0" width="80" height="32" rx="16" fill="#f0a5bc"/>
-<text x="40" y="19.96" fill="#451c2d" font-size="12" text-anchor="middle" font-weight="600">Todos (4)</text>
-<rect x="88" y="0" width="160" height="32" rx="20" fill="#2a242e" stroke="#4c414f"/>
-<text x="168" y="19.96" fill="#ebdfe8" font-size="12" text-anchor="middle" font-weight="600">Pediatria &amp; Plantão (2)</text>
-<rect x="256" y="0" width="150" height="32" rx="20" fill="#2a242e" stroke="#4c414f"/>
-<text x="331" y="19.96" fill="#ebdfe8" font-size="12" text-anchor="middle" font-weight="600">SUS &amp; Legislação (1)</text>
-<rect x="414" y="0" width="142" height="32" rx="20" fill="#2a242e" stroke="#4c414f"/>
-<text x="485" y="19.96" fill="#ebdfe8" font-size="12" text-anchor="middle" font-weight="600">Português &amp; RLM (1)</text>
-<rect x="564" y="0" width="160" height="32" rx="20" fill="#2a242e" stroke="#4c414f"/>
-<text x="644" y="19.96" fill="#ebdfe8" font-size="12" text-anchor="middle" font-weight="600">Casos da Residência (0)</text>
+<rect x="0" y="0" width="80" height="32" rx="16" fill="#c5a9b2"/>
+<text x="40" y="19.96" fill="#30272b" font-size="12" text-anchor="middle" font-weight="600">Todos (4)</text>
+<rect x="88" y="0" width="160" height="32" rx="20" fill="#272729" stroke="#414043"/>
+<text x="168" y="19.96" fill="#d9d7d6" font-size="12" text-anchor="middle" font-weight="600">Pediatria &amp; Plantão (2)</text>
+<rect x="256" y="0" width="150" height="32" rx="20" fill="#272729" stroke="#414043"/>
+<text x="331" y="19.96" fill="#d9d7d6" font-size="12" text-anchor="middle" font-weight="600">SUS &amp; Legislação (1)</text>
+<rect x="414" y="0" width="142" height="32" rx="20" fill="#272729" stroke="#414043"/>
+<text x="485" y="19.96" fill="#d9d7d6" font-size="12" text-anchor="middle" font-weight="600">Português &amp; RLM (1)</text>
+<rect x="564" y="0" width="160" height="32" rx="20" fill="#272729" stroke="#414043"/>
+<text x="644" y="19.96" fill="#d9d7d6" font-size="12" text-anchor="middle" font-weight="600">Casos da Residência (0)</text>
 </g>
 <g transform="translate(272 316)">
-<rect x="0" y="0" width="876" height="310" rx="16" fill="#302b3d" stroke="#4c414f"/>
-<rect x="20" y="20" width="131" height="26" rx="14" fill="#39324e"/>
-<text x="85.5" y="36.96" fill="#d5c7ff" font-size="12" text-anchor="middle" font-weight="600">Pediatria &amp; Plantão</text>
-<rect x="159" y="20" width="136" height="26" rx="20" fill="#2a242e" stroke="#4c414f"/>
-<text x="227" y="36.96" fill="#ebdfe8" font-size="12" text-anchor="middle" font-weight="600">Bronquiolite • SBP</text>
-<text x="856" y="37" fill="#cdbdca" font-size="12" text-anchor="end" font-weight="400">Novo • 4 pendentes</text>
-<rect x="20" y="58" width="836" height="1" rx="0" fill="#4c414f"/>
-<text x="20" y="145" fill="#fff6f9" font-size="17" text-anchor="start" font-weight="600">Lactente de 4 meses com 1º episódio típico de bronquiolite viral aguda e SatO2 93%</text>
-<text x="20" y="170" fill="#fff6f9" font-size="17" text-anchor="start" font-weight="600">em ar ambiente. Qual a recomendação da SBP para broncodilatador e corticoide?</text>
-<rect x="20" y="244" width="836" height="46" rx="12" fill="#f0a5bc"/>
-<text x="438" y="271.62" fill="#451c2d" font-size="14" text-anchor="middle" font-weight="600">Mostrar resposta</text>
+<rect x="0" y="0" width="876" height="310" rx="16" fill="#272729" stroke="#414043"/>
+<rect x="20" y="20" width="131" height="26" rx="14" fill="#2f2f35"/>
+<text x="85.5" y="36.96" fill="#ccc9d9" font-size="12" text-anchor="middle" font-weight="600">Pediatria &amp; Plantão</text>
+<rect x="159" y="20" width="136" height="26" rx="20" fill="#272729" stroke="#414043"/>
+<text x="227" y="36.96" fill="#d9d7d6" font-size="12" text-anchor="middle" font-weight="600">Bronquiolite • SBP</text>
+<text x="856" y="37" fill="#bcbabd" font-size="12" text-anchor="end" font-weight="400">Novo • 4 pendentes</text>
+<rect x="20" y="58" width="836" height="1" rx="0" fill="#414043"/>
+<text x="20" y="145" fill="#f3f1ef" font-size="17" text-anchor="start" font-weight="600">Lactente de 4 meses com 1º episódio típico de bronquiolite viral aguda e SatO2 93%</text>
+<text x="20" y="170" fill="#f3f1ef" font-size="17" text-anchor="start" font-weight="600">em ar ambiente. Qual a recomendação da SBP para broncodilatador e corticoide?</text>
+<rect x="20" y="244" width="836" height="46" rx="12" fill="#50444a"/>
+<text x="438" y="271.62" fill="#fbf3f5" font-size="14" text-anchor="middle" font-weight="600">Mostrar resposta</text>
 </g>
-<text x="276" y="660" fill="#ffb5cb" font-size="12" text-anchor="start" font-weight="600">☷   Usar 4 botões</text>
-<text x="417" y="660" fill="#cdbdca" font-size="12" text-anchor="start" font-weight="400">Espaço  virar     ·     1–2  classificar</text>
-<text x="1143" y="660" fill="#ffb5cb" font-size="12" text-anchor="end" font-weight="600">↶  Desfazer última revisão</text>
-<rect x="272" y="684" width="516" height="114" rx="16" fill="#39324e" stroke="#4c414f"/>
-<text x="289" y="711" fill="#fff6f9" font-size="15" text-anchor="start" font-weight="600">Revisões nos últimos 7 dias</text>
-<text x="289" y="733" fill="#cdbdca" font-size="12" text-anchor="start" font-weight="400">Inclui as repetições de um mesmo card.</text>
-<rect x="614" y="698" width="156" height="25" rx="13" fill="#2a242e" stroke="#4c414f"/>
-<text x="692" y="714.13" fill="#cdbdca" font-size="11" text-anchor="middle" font-weight="600">Acertos em 30 dias: 83%</text>
-<rect x="304" y="757" width="36" height="26" rx="4" fill="#c288a0"/>
-<rect x="371" y="774" width="36" height="9" rx="4" fill="#c288a0"/>
-<rect x="438" y="779" width="36" height="4" rx="4" fill="#4c414f"/>
-<rect x="505" y="779" width="36" height="4" rx="4" fill="#4c414f"/>
-<rect x="572" y="765" width="36" height="18" rx="4" fill="#c288a0"/>
-<rect x="639" y="749" width="36" height="34" rx="4" fill="#c288a0"/>
-<rect x="706" y="771" width="36" height="12" rx="4" fill="#f0a5bc"/>
-<rect x="804" y="684" width="344" height="114" rx="16" fill="#403527" stroke="#4c414f"/>
-<text x="822" y="713" fill="#fff6f9" font-size="14" text-anchor="start" font-weight="600">Energia do companheiro</text>
-<text x="1127" y="713" fill="#fff6f9" font-size="13" text-anchor="end" font-weight="600">80%</text>
-<rect x="822" y="730" width="308" height="6" rx="3" fill="#665361"/>
-<rect x="822" y="730" width="246" height="6" rx="3" fill="#f0a5bc"/>
-<rect x="822" y="749" width="308" height="33" rx="9" fill="#2a242e" stroke="#4c414f"/>
-<text x="976" y="769.46" fill="#fff6f9" font-size="12" text-anchor="middle" font-weight="600">Alimentar e vestir</text>
+<text x="276" y="660" fill="#dec3cc" font-size="12" text-anchor="start" font-weight="600">☷   Usar 4 botões</text>
+<text x="417" y="660" fill="#bcbabd" font-size="12" text-anchor="start" font-weight="400">Espaço  virar     ·     1–2  classificar</text>
+<text x="1143" y="660" fill="#dec3cc" font-size="12" text-anchor="end" font-weight="600">↶  Desfazer última revisão</text>
+<rect x="272" y="684" width="516" height="114" rx="16" fill="#272729" stroke="#414043"/>
+<text x="289" y="711" fill="#f3f1ef" font-size="15" text-anchor="start" font-weight="600">Revisões nos últimos 7 dias</text>
+<text x="289" y="733" fill="#bcbabd" font-size="12" text-anchor="start" font-weight="400">Inclui as repetições de um mesmo card.</text>
+<rect x="614" y="698" width="156" height="25" rx="13" fill="#272729" stroke="#414043"/>
+<text x="692" y="714.13" fill="#bcbabd" font-size="11" text-anchor="middle" font-weight="600">Acertos em 30 dias: 83%</text>
+<rect x="304" y="757" width="36" height="26" rx="4" fill="#af959f"/>
+<rect x="371" y="774" width="36" height="9" rx="4" fill="#af959f"/>
+<rect x="438" y="779" width="36" height="4" rx="4" fill="#414043"/>
+<rect x="505" y="779" width="36" height="4" rx="4" fill="#414043"/>
+<rect x="572" y="765" width="36" height="18" rx="4" fill="#af959f"/>
+<rect x="639" y="749" width="36" height="34" rx="4" fill="#af959f"/>
+<rect x="706" y="771" width="36" height="12" rx="4" fill="#c5a9b2"/>
+<rect x="804" y="684" width="344" height="114" rx="16" fill="#272729" stroke="#414043"/>
+<text x="822" y="713" fill="#f3f1ef" font-size="14" text-anchor="start" font-weight="600">Energia do companheiro</text>
+<text x="1127" y="713" fill="#f3f1ef" font-size="13" text-anchor="end" font-weight="600">80%</text>
+<rect x="822" y="730" width="308" height="6" rx="3" fill="#484548"/>
+<rect x="822" y="730" width="246" height="6" rx="3" fill="#c5a9b2"/>
+<rect x="822" y="749" width="308" height="33" rx="9" fill="#272729" stroke="#414043"/>
+<text x="976" y="769.46" fill="#f3f1ef" font-size="12" text-anchor="middle" font-weight="600">Alimentar e vestir</text>
 </g>
 <g transform="translate(1236 60)">
-<rect x="0" y="0" width="390" height="814" rx="16" fill="#201b23" stroke="#4c414f"/>
-<rect x="0" y="0" width="390" height="68" rx="16" fill="#2a242e" stroke="#4c414f"/>
+<rect x="0" y="0" width="390" height="814" rx="16" fill="#1e1e20" stroke="#414043"/>
+<rect x="0" y="0" width="390" height="68" rx="16" fill="#272729" stroke="#414043"/>
 <g transform="translate(16 15)">
-<rect x="0" y="0" width="38" height="38" rx="10" fill="#f0a5bc"/>
-<text x="19" y="23.95" fill="#451c2d" font-size="15" text-anchor="middle" font-weight="600">P1</text>
-<text x="48" y="17" fill="#fff6f9" font-size="21" text-anchor="start" font-family="Georgia, serif">PediR1</text>
-<text x="48" y="35" fill="#cdbdca" font-size="12" text-anchor="start" font-weight="400">Salvo no aparelho</text>
+<rect x="0" y="0" width="38" height="38" rx="10" fill="#c5a9b2"/>
+<text x="19" y="23.95" fill="#30272b" font-size="15" text-anchor="middle" font-weight="600">P1</text>
+<text x="48" y="17" fill="#f3f1ef" font-size="21" text-anchor="start" font-family="Georgia, serif">PediR1</text>
+<text x="48" y="35" fill="#bcbabd" font-size="12" text-anchor="start" font-weight="400">Salvo no aparelho</text>
 </g>
-<rect x="330" y="12" width="44" height="44" rx="12" fill="#2a242e" stroke="#4c414f"/>
-<path transform="translate(343 25) scale(0.75)" d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z" fill="none" stroke="#fff6f9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="330" y="12" width="44" height="44" rx="12" fill="#272729" stroke="#414043"/>
+<path transform="translate(343 25) scale(0.75)" d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z" fill="none" stroke="#f3f1ef" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
 <g transform="translate(16 78)">
-<text x="0" y="30" fill="#fff6f9" font-size="28" text-anchor="start" font-family="Georgia, serif">Hoje</text>
-<text x="0" y="53" fill="#cdbdca" font-size="13" text-anchor="start" font-weight="400">quarta-feira, 30 de dezembro</text>
+<text x="0" y="30" fill="#f3f1ef" font-size="28" text-anchor="start" font-family="Georgia, serif">Hoje</text>
+<text x="0" y="53" fill="#bcbabd" font-size="13" text-anchor="start" font-weight="400">quarta-feira, 30 de dezembro</text>
 </g>
 <g transform="translate(16 145)">
-<rect x="0" y="0" width="358" height="135" rx="16" fill="#472d3d"/>
-<text x="16" y="27" fill="#ffb5cb" font-size="11" text-anchor="start" font-weight="600">META DE HOJE</text>
-<text x="16" y="62" fill="#fff6f9" font-size="27" text-anchor="start" font-family="Georgia, serif">4 de 8 cards</text>
-<text x="156" y="61" fill="#ffb5cb" font-size="13" text-anchor="start" font-weight="600">50%</text>
-<rect x="260" y="17" width="82" height="36" rx="9" fill="#2a242e" stroke="#4c414f"/>
-<text x="301" y="38.96" fill="#ffb5cb" font-size="12" text-anchor="middle" font-weight="600">↻  Base 20</text>
-<rect x="16" y="78" width="326" height="6" rx="3" fill="#665361"/>
-<rect x="16" y="78" width="163" height="6" rx="3" fill="#f0a5bc"/>
-<text x="16" y="106" fill="#ebdfe8" font-size="12" text-anchor="start" font-weight="400">Cada card conta uma vez por dia,</text>
-<text x="16" y="123" fill="#ebdfe8" font-size="12" text-anchor="start" font-weight="400">em todos os baralhos.</text>
+<rect x="0" y="0" width="358" height="135" rx="16" fill="#332e30" stroke="#f3f1ef" stroke-opacity="0.06"/>
+<text x="16" y="27" fill="#dec3cc" font-size="11" text-anchor="start" font-weight="600">META DE HOJE</text>
+<text x="16" y="62" fill="#f3f1ef" font-size="27" text-anchor="start" font-family="Georgia, serif">4 de 8 cards</text>
+<text x="156" y="61" fill="#dec3cc" font-size="13" text-anchor="start" font-weight="600">50%</text>
+<rect x="260" y="17" width="82" height="36" rx="9" fill="#272729" stroke="#414043"/>
+<text x="301" y="38.96" fill="#dec3cc" font-size="12" text-anchor="middle" font-weight="600">↻  Base 20</text>
+<rect x="16" y="78" width="326" height="6" rx="3" fill="#484548"/>
+<rect x="16" y="78" width="163" height="6" rx="3" fill="#c5a9b2"/>
+<text x="16" y="106" fill="#d9d7d6" font-size="12" text-anchor="start" font-weight="400">Cada card conta uma vez por dia,</text>
+<text x="16" y="123" fill="#d9d7d6" font-size="12" text-anchor="start" font-weight="400">em todos os baralhos.</text>
 </g>
 <g transform="translate(16 290)">
-<rect x="0" y="0" width="189" height="120" rx="16" fill="#39324e"/>
-<path transform="translate(13 14) scale(0.6666666666666666)" d="M3 5h18v16H3z M3 10h18 M8 3v4 M16 3v4 M8 14h1 M15 14h1 M8 17h1" fill="none" stroke="#d5c7ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="35" y="27" fill="#d5c7ff" font-size="10" text-anchor="start" font-weight="600">BLOCOS DE HOJE</text>
-<path transform="translate(159 15) scale(0.625)" d="M9 5l7 7-7 7" fill="none" stroke="#d5c7ff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="15" y="60" fill="#fff6f9" font-size="23" text-anchor="start" font-family="Georgia, serif">1 de 3</text>
-<text x="15" y="84" fill="#ebdfe8" font-size="12" text-anchor="start" font-weight="400">Revisão de pediatria</text>
-<text x="15" y="100" fill="#ebdfe8" font-size="12" text-anchor="start" font-weight="400">e questões de prova</text>
+<rect x="0" y="0" width="189" height="120" rx="16" fill="#2f2f35" stroke="#f3f1ef" stroke-opacity="0.06"/>
+<path transform="translate(13 14) scale(0.6666666666666666)" d="M3 5h18v16H3z M3 10h18 M8 3v4 M16 3v4 M8 14h1 M15 14h1 M8 17h1" fill="none" stroke="#ccc9d9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="35" y="27" fill="#ccc9d9" font-size="10" text-anchor="start" font-weight="600">BLOCOS DE HOJE</text>
+<path transform="translate(159 15) scale(0.625)" d="M9 5l7 7-7 7" fill="none" stroke="#ccc9d9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="15" y="60" fill="#f3f1ef" font-size="23" text-anchor="start" font-family="Georgia, serif">1 de 3</text>
+<text x="15" y="84" fill="#d9d7d6" font-size="12" text-anchor="start" font-weight="400">Revisão de pediatria</text>
+<text x="15" y="100" fill="#d9d7d6" font-size="12" text-anchor="start" font-weight="400">e questões de prova</text>
 </g>
 <g transform="translate(215 290)">
-<rect x="0" y="0" width="159" height="120" rx="16" fill="#403527"/>
-<path transform="translate(13 14) scale(0.6666666666666666)" d="M12 2C8 6 12 8 8 11Q6 10 6 7C-4 24 24 27 19 12Q17 7 12 2Z" fill="none" stroke="#f7d388" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="35" y="27" fill="#f7d388" font-size="10" text-anchor="start" font-weight="600">SEQUÊNCIA</text>
-<text x="15" y="60" fill="#fff6f9" font-size="23" text-anchor="start" font-family="Georgia, serif">3 dias</text>
-<text x="15" y="84" fill="#ebdfe8" font-size="11" text-anchor="start" font-weight="400">Dias seguidos de revisão</text>
-<rect x="15" y="99" width="15" height="6" rx="3" fill="#665361"/>
-<rect x="34" y="99" width="15" height="6" rx="3" fill="#665361"/>
-<rect x="53" y="99" width="15" height="6" rx="3" fill="#665361"/>
-<rect x="72" y="99" width="15" height="6" rx="3" fill="#665361"/>
-<rect x="91" y="99" width="15" height="6" rx="3" fill="#f7d388"/>
-<rect x="110" y="99" width="15" height="6" rx="3" fill="#f7d388"/>
-<rect x="129" y="99" width="15" height="6" rx="3" fill="#f7d388"/>
+<rect x="0" y="0" width="159" height="120" rx="16" fill="#33312b" stroke="#f3f1ef" stroke-opacity="0.06"/>
+<path transform="translate(13 14) scale(0.6666666666666666)" d="M12 2C8 6 12 8 8 11Q6 10 6 7C-4 24 24 27 19 12Q17 7 12 2Z" fill="none" stroke="#d9d1ba" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="35" y="27" fill="#d9d1ba" font-size="10" text-anchor="start" font-weight="600">SEQUÊNCIA</text>
+<text x="15" y="60" fill="#f3f1ef" font-size="23" text-anchor="start" font-family="Georgia, serif">3 dias</text>
+<text x="15" y="84" fill="#d9d7d6" font-size="11" text-anchor="start" font-weight="400">Dias seguidos de revisão</text>
+<rect x="15" y="99" width="15" height="6" rx="3" fill="#484548"/>
+<rect x="34" y="99" width="15" height="6" rx="3" fill="#484548"/>
+<rect x="53" y="99" width="15" height="6" rx="3" fill="#484548"/>
+<rect x="72" y="99" width="15" height="6" rx="3" fill="#484548"/>
+<rect x="91" y="99" width="15" height="6" rx="3" fill="#d9d1ba"/>
+<rect x="110" y="99" width="15" height="6" rx="3" fill="#d9d1ba"/>
+<rect x="129" y="99" width="15" height="6" rx="3" fill="#d9d1ba"/>
 </g>
 <g transform="translate(16 423)">
 <g clip-path="url(#strip)">
-<rect x="0" y="0" width="80" height="44" rx="22" fill="#f0a5bc"/>
-<text x="40" y="25.96" fill="#451c2d" font-size="12" text-anchor="middle" font-weight="600">Todos (4)</text>
-<rect x="88" y="0" width="160" height="44" rx="20" fill="#2a242e" stroke="#4c414f"/>
-<text x="168" y="25.96" fill="#ebdfe8" font-size="12" text-anchor="middle" font-weight="600">Pediatria &amp; Plantão (2)</text>
-<rect x="256" y="0" width="150" height="44" rx="20" fill="#2a242e" stroke="#4c414f"/>
-<text x="331" y="25.96" fill="#ebdfe8" font-size="12" text-anchor="middle" font-weight="600">SUS &amp; Legislação (1)</text>
+<rect x="0" y="0" width="80" height="44" rx="22" fill="#c5a9b2"/>
+<text x="40" y="25.96" fill="#30272b" font-size="12" text-anchor="middle" font-weight="600">Todos (4)</text>
+<rect x="88" y="0" width="160" height="44" rx="20" fill="#272729" stroke="#414043"/>
+<text x="168" y="25.96" fill="#d9d7d6" font-size="12" text-anchor="middle" font-weight="600">Pediatria &amp; Plantão (2)</text>
+<rect x="256" y="0" width="150" height="44" rx="20" fill="#272729" stroke="#414043"/>
+<text x="331" y="25.96" fill="#d9d7d6" font-size="12" text-anchor="middle" font-weight="600">SUS &amp; Legislação (1)</text>
 </g>
 </g>
 <g transform="translate(16 482)">
-<rect x="0" y="0" width="358" height="259" rx="16" fill="#302b3d" stroke="#4c414f"/>
-<rect x="15" y="15" width="131" height="26" rx="14" fill="#39324e"/>
-<text x="80.5" y="31.96" fill="#d5c7ff" font-size="12" text-anchor="middle" font-weight="600">Pediatria &amp; Plantão</text>
-<rect x="154" y="15" width="136" height="26" rx="20" fill="#2a242e" stroke="#4c414f"/>
-<text x="222" y="31.96" fill="#ebdfe8" font-size="12" text-anchor="middle" font-weight="600">Bronquiolite • SBP</text>
-<text x="15" y="64" fill="#cdbdca" font-size="12" text-anchor="start" font-weight="400">Novo • 4 pendentes</text>
-<rect x="15" y="79" width="328" height="1" rx="0" fill="#4c414f"/>
-<text x="15" y="115" fill="#fff6f9" font-size="17" text-anchor="start" font-weight="600">Lactente de 4 meses com 1º episódio</text>
-<text x="15" y="140" fill="#fff6f9" font-size="17" text-anchor="start" font-weight="600">típico de bronquiolite viral aguda e</text>
-<text x="15" y="165" fill="#fff6f9" font-size="17" text-anchor="start" font-weight="600">SatO2 93% em ar ambiente. Qual a</text>
-<text x="15" y="190" fill="#fff6f9" font-size="17" text-anchor="start" font-weight="600">recomendação da SBP para</text>
-<text x="15" y="215" fill="#fff6f9" font-size="17" text-anchor="start" font-weight="600">broncodilatador e corticoide?</text>
-<rect x="15" y="198" width="328" height="46" rx="12" fill="#f0a5bc"/>
-<text x="179" y="225.62" fill="#451c2d" font-size="14" text-anchor="middle" font-weight="600">Mostrar resposta</text>
+<rect x="0" y="0" width="358" height="259" rx="16" fill="#272729" stroke="#414043"/>
+<rect x="15" y="15" width="131" height="26" rx="14" fill="#2f2f35"/>
+<text x="80.5" y="31.96" fill="#ccc9d9" font-size="12" text-anchor="middle" font-weight="600">Pediatria &amp; Plantão</text>
+<rect x="154" y="15" width="136" height="26" rx="20" fill="#272729" stroke="#414043"/>
+<text x="222" y="31.96" fill="#d9d7d6" font-size="12" text-anchor="middle" font-weight="600">Bronquiolite • SBP</text>
+<text x="15" y="64" fill="#bcbabd" font-size="12" text-anchor="start" font-weight="400">Novo • 4 pendentes</text>
+<rect x="15" y="79" width="328" height="1" rx="0" fill="#414043"/>
+<text x="15" y="115" fill="#f3f1ef" font-size="17" text-anchor="start" font-weight="600">Lactente de 4 meses com 1º episódio</text>
+<text x="15" y="140" fill="#f3f1ef" font-size="17" text-anchor="start" font-weight="600">típico de bronquiolite viral aguda e</text>
+<text x="15" y="165" fill="#f3f1ef" font-size="17" text-anchor="start" font-weight="600">SatO2 93% em ar ambiente. Qual a</text>
+<text x="15" y="190" fill="#f3f1ef" font-size="17" text-anchor="start" font-weight="600">recomendação da SBP para</text>
+<text x="15" y="215" fill="#f3f1ef" font-size="17" text-anchor="start" font-weight="600">broncodilatador e corticoide?</text>
+<rect x="15" y="198" width="328" height="46" rx="12" fill="#50444a"/>
+<text x="179" y="225.62" fill="#fbf3f5" font-size="14" text-anchor="middle" font-weight="600">Mostrar resposta</text>
 </g>
-<rect x="0" y="751" width="390" height="63" rx="14" fill="#2a242e" stroke="#4c414f"/>
-<rect x="4" y="757" width="61" height="51" rx="9" fill="#503042"/>
-<path transform="translate(25 764) scale(0.8333333333333334)" d="M3 7 12 2 21 7 12 12Z M3 12l9 5 9-5 M3 17l9 5 9-5" fill="none" stroke="#ffb5cb" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="35" y="800" fill="#ffb5cb" font-size="10.5" text-anchor="middle" font-weight="600">Hoje</text>
-<rect x="37" y="759" width="15" height="15" rx="8" fill="#f0a5bc"/>
-<text x="44.5" y="769.47" fill="#451c2d" font-size="9" text-anchor="middle" font-weight="600">4</text>
-<path transform="translate(89 764) scale(0.8333333333333334)" d="M5 3H3v5a5 5 0 0 0 10 0V3h-2M8 13v2a6 6 0 0 0 12 0v-2 M20 13a2 2 0 1 0-.1 0" fill="none" stroke="#cdbdca" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="99" y="800" fill="#cdbdca" font-size="10.5" text-anchor="middle" font-weight="600">Plantão</text>
-<path transform="translate(153 764) scale(0.8333333333333334)" d="M3 5h18v16H3z M3 10h18 M8 3v4 M16 3v4 M8 14h1 M15 14h1 M8 17h1" fill="none" stroke="#cdbdca" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="163" y="800" fill="#cdbdca" font-size="10.5" text-anchor="middle" font-weight="600">Agenda</text>
-<path transform="translate(217 764) scale(0.8333333333333334)" d="M12 22a10 10 0 1 0-.1 0 M7 12h10 M12 7v10" fill="none" stroke="#cdbdca" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="227" y="800" fill="#cdbdca" font-size="10.5" text-anchor="middle" font-weight="600">Novo</text>
-<path transform="translate(281 764) scale(0.8333333333333334)" d="M4 4v16 M8 4v16 M12 4v16 M16 4l4 16" fill="none" stroke="#cdbdca" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="291" y="800" fill="#cdbdca" font-size="10.5" text-anchor="middle" font-weight="600">Cards</text>
-<path transform="translate(345 764) scale(0.8333333333333334)" d="M12 21 3 12C-3 4 7-1 12 6 17-1 27 4 21 12Z" fill="none" stroke="#cdbdca" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="355" y="800" fill="#cdbdca" font-size="10.5" text-anchor="middle" font-weight="600">Pet</text>
-<rect x="357" y="759" width="15" height="15" rx="8" fill="#f0a5bc"/>
-<text x="364.5" y="769.47" fill="#451c2d" font-size="9" text-anchor="middle" font-weight="600">3</text>
+<rect x="0" y="751" width="390" height="63" rx="14" fill="#272729" stroke="#414043"/>
+<rect x="4" y="757" width="61" height="51" rx="9" fill="#393236"/>
+<path transform="translate(25 764) scale(0.8333333333333334)" d="M3 7 12 2 21 7 12 12Z M3 12l9 5 9-5 M3 17l9 5 9-5" fill="none" stroke="#dec3cc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="35" y="800" fill="#dec3cc" font-size="10.5" text-anchor="middle" font-weight="600">Hoje</text>
+<rect x="37" y="759" width="15" height="15" rx="8" fill="#c5a9b2"/>
+<text x="44.5" y="769.47" fill="#30272b" font-size="9" text-anchor="middle" font-weight="600">4</text>
+<path transform="translate(89 764) scale(0.8333333333333334)" d="M5 3H3v5a5 5 0 0 0 10 0V3h-2M8 13v2a6 6 0 0 0 12 0v-2 M20 13a2 2 0 1 0-.1 0" fill="none" stroke="#bcbabd" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="99" y="800" fill="#bcbabd" font-size="10.5" text-anchor="middle" font-weight="600">Plantão</text>
+<path transform="translate(153 764) scale(0.8333333333333334)" d="M3 5h18v16H3z M3 10h18 M8 3v4 M16 3v4 M8 14h1 M15 14h1 M8 17h1" fill="none" stroke="#bcbabd" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="163" y="800" fill="#bcbabd" font-size="10.5" text-anchor="middle" font-weight="600">Agenda</text>
+<path transform="translate(217 764) scale(0.8333333333333334)" d="M12 22a10 10 0 1 0-.1 0 M7 12h10 M12 7v10" fill="none" stroke="#bcbabd" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="227" y="800" fill="#bcbabd" font-size="10.5" text-anchor="middle" font-weight="600">Novo</text>
+<path transform="translate(281 764) scale(0.8333333333333334)" d="M4 4v16 M8 4v16 M12 4v16 M16 4l4 16" fill="none" stroke="#bcbabd" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="291" y="800" fill="#bcbabd" font-size="10.5" text-anchor="middle" font-weight="600">Cards</text>
+<path transform="translate(345 764) scale(0.8333333333333334)" d="M12 21 3 12C-3 4 7-1 12 6 17-1 27 4 21 12Z" fill="none" stroke="#bcbabd" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="355" y="800" fill="#bcbabd" font-size="10.5" text-anchor="middle" font-weight="600">Pet</text>
+<rect x="357" y="759" width="15" height="15" rx="8" fill="#c5a9b2"/>
+<text x="364.5" y="769.47" fill="#30272b" font-size="9" text-anchor="middle" font-weight="600">3</text>
 </g>
 </svg>

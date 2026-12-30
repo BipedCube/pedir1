@@ -461,7 +461,7 @@ export function TodayScreen({
       {/* Real Metrics + Compact Mascot Row */}
       <div className="two-col">
         {/* 100% Real 7-day history */}
-        <div className="card card-compact stack-md history-panel">
+        <div className="card card-compact stack-md">
           <div className="row-between">
             <div>
               <h2 className="card-title">Revisões nos últimos 7 dias</h2>
@@ -527,7 +527,7 @@ export function TodayScreen({
         </div>
 
         {/* Mini Companheiro Card */}
-        <div className="card card-compact stack-md pet-panel" style={{ justifyContent: 'space-between' }}>
+        <div className="card card-compact stack-md" style={{ justifyContent: 'space-between' }}>
           <div className="row-between" style={{ alignItems: 'flex-start' }}>
             <div className="stack-sm" style={{ flex: 1, minWidth: 0 }}>
               <div className="row-gap">

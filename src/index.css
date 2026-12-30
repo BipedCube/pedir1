@@ -2,30 +2,31 @@
 
 :root {
   --bg: #fcfaf7;
-  --surface: #fffefd;
-  --surface-subtle: #f4f0ef;
-  --surface-hover: #eee7e8;
-  --border: #e7dfe0;
-  --border-strong: #cbbac0;
+  --surface: #ffffff;
+  --surface-subtle: #f5f4f2;
+  --surface-hover: #eeecea;
+  --border: #e9e6e3;
+  --border-strong: #cbc5c3;
 
-  --ink: #322833;
-  --ink-secondary: #544852;
-  --ink-muted: #6c5d67;
+  --ink: #333033;
+  --ink-secondary: #575355;
+  --ink-muted: #6d686a;
 
-  --brand: #a84468;
-  --brand-hover: #903453;
+  --brand: #906675;
+  --action: #ecdade;
+  --action-fg: #51363f;
+  --action-hover: #e5cbd2;
   --brand-fg: #ffffff;
-  --brand-soft: #f9e3ea;
-  --brand-link: #903653;
-  --brand-bar-muted: #c57895;
+  --brand-soft: #f6edef;
+  --brand-link: #795060;
+  --brand-bar-muted: #be9da7;
 
-  --rose: #fbe8ec;
-  --lavender: #edeafb;
-  --violet: #63508e;
-  --butter: #fbf2d4;
-  --honey: #825512;
-  --paper: #f6f4fc;
-  --track: rgb(65 26 49 / 10%);
+  --rose: #faf1f2;
+  --lavender: #f4f3f9;
+  --violet: #615d73;
+  --butter: #fffced;
+  --honey: #706548;
+  --track: rgb(55 49 52 / 9%);
 
   --success: #24634e;
   --success-soft: #e0f2e9;
@@ -48,31 +49,32 @@
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg: #201b23;
-  --surface: #2a242e;
-  --surface-subtle: #352e3a;
-  --surface-hover: #423746;
-  --border: #4c414f;
-  --border-strong: #766376;
+  --bg: #1e1e20;
+  --surface: #272729;
+  --surface-subtle: #303032;
+  --surface-hover: #39383a;
+  --border: #414043;
+  --border-strong: #706e70;
 
-  --ink: #fff6f9;
-  --ink-secondary: #ebdfe8;
-  --ink-muted: #cdbdca;
+  --ink: #f3f1ef;
+  --ink-secondary: #d9d7d6;
+  --ink-muted: #bcbabd;
 
-  --brand: #f0a5bc;
-  --brand-hover: #ffc0d2;
-  --brand-fg: #451c2d;
-  --brand-soft: #503042;
-  --brand-link: #ffb5cb;
-  --brand-bar-muted: #c288a0;
+  --brand: #c5a9b2;
+  --action: #50444a;
+  --action-fg: #fbf3f5;
+  --action-hover: #625158;
+  --brand-fg: #30272b;
+  --brand-soft: #393236;
+  --brand-link: #dec3cc;
+  --brand-bar-muted: #af959f;
 
-  --rose: #472d3d;
-  --lavender: #39324e;
-  --violet: #d5c7ff;
-  --butter: #403527;
-  --honey: #f7d388;
-  --paper: #302b3d;
-  --track: rgb(255 240 247 / 16%);
+  --rose: #332e30;
+  --lavender: #2f2f35;
+  --violet: #ccc9d9;
+  --butter: #33312b;
+  --honey: #d9d1ba;
+  --track: rgb(246 244 242 / 12%);
 
   --success: #94e1bf;
   --success-soft: #193d35;
@@ -342,7 +344,7 @@ button {
 }
 
 .status-box {
-  background-color: var(--butter);
+  background-color: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 10px 12px;
@@ -480,12 +482,12 @@ button {
 }
 
 .btn-primary {
-  background-color: var(--brand);
-  color: var(--brand-fg);
+  background-color: var(--action);
+  color: var(--action-fg);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: var(--brand-hover);
+  background-color: var(--action-hover);
 }
 
 .btn-secondary {
@@ -741,7 +743,6 @@ button {
 /* ==================== FLASHCARD REVIEW STAGE ==================== */
 
 .flashcard-stage {
-  background-color: var(--paper);
   min-height: 310px;
   display: flex;
   flex-direction: column;
@@ -1243,7 +1244,7 @@ button {
   flex-direction: column;
   gap: 9px;
   min-width: 0;
-  border: 1px solid transparent;
+  border: 1px solid color-mix(in srgb, var(--ink) 6%, transparent);
   border-radius: var(--radius-lg);
   padding: 16px;
   color: var(--ink);
@@ -1294,7 +1295,7 @@ button {
   font-size: 13px;
 }
 
-.plan-agenda, .history-panel { background-color: var(--lavender); }
+.plan-agenda { background-color: var(--lavender); }
 .plan-agenda .plan-label { color: var(--violet); }
 .plan-agenda .plan-label svg:last-child { margin-left: auto; }
 .plan-agenda:hover { border-color: var(--violet); }
@@ -1306,7 +1307,7 @@ button {
   overflow-wrap: anywhere;
 }
 
-.plan-streak, .pet-panel { background-color: var(--butter); }
+.plan-streak { background-color: var(--butter); }
 .plan-streak .plan-label { color: var(--honey); }
 .plan-tile .plan-caption { font-size: 12px; }
 .streak-week {
