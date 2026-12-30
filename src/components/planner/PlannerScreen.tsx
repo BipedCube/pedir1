@@ -50,7 +50,7 @@ export default function PlannerScreen({ now, reviews, blocks, study, schedule, t
   const [day, setDay] = useState(today);
   const [period, setPeriod] = useState(today.slice(0, 7));
   const [leisure, setLeisure] = useState<'wishlist' | 'livros' | 'compras'>('wishlist');
-  const [bookFilter, setBookFilter] = useState<'Todos' | 'Quero ler' | 'Lendo' | 'Terminado'>('Todos');
+  const [bookFilter, setBookFilter] = useState<string[]>(['Quero ler', 'Lendo', 'Terminado']);
   const [financeMonth, setFinanceMonth] = useState(today.slice(0, 7));
   const [payment, setPayment] = useState<{ item: Due; base: Planner } | null>(null);
   const [draft, setDraft] = useState<{ entry: Entry | { kind: 'name'; name: string }; base: Planner } | null>(null);
@@ -233,16 +233,23 @@ export default function PlannerScreen({ now, reviews, blocks, study, schedule, t
       </div>
       {leisure === 'wishlist' && <Board {...actions} wishes={p.entries.filter((e): e is Wish => e.kind === 'wish')}/>}
       {leisure === 'livros' && <>
-        <div className="pl-options" role="tablist" aria-label="Filtrar livros por situação">
-          {(['Todos', 'Quero ler', 'Lendo', 'Terminado'] as const).map(f => {
-            const count = p.entries.filter(e => e.kind === 'note' && e.area === 'Livros' &&
-              (f === 'Todos' || (e.status ?? 'Quero ler') === f)).length;
-            return <button key={f} aria-pressed={bookFilter === f} onClick={() => setBookFilter(f)}>{f} ({count})</button>;
-          })}
+        <div>
+          <span className="field-label">Situação do livro — toque para mostrar ou esconder</span>
+          <div className="pl-book-filters">
+            {(['Quero ler', 'Lendo', 'Terminado'] as const).map(f => {
+              const count = p.entries.filter(e => e.kind === 'note' && e.area === 'Livros' &&
+                (e.status ?? 'Quero ler') === f).length;
+              const active = bookFilter.includes(f);
+              return <button key={f} aria-pressed={active} data-status={f}
+                onClick={() => setBookFilter(active ? bookFilter.filter(v => v !== f) : [...bookFilter, f])}>
+                {f} ({count})</button>;
+            })}
+          </div>
         </div>
+        {!bookFilter.length && <p className="muted">Nenhuma situação selecionada — toque numa cor acima para ver os livros.</p>}
         <Notes {...actions} emptyLabel="Adicionar um livro (lendo, quero ler ou terminei)"
           notes={p.entries.filter((e): e is Note => e.kind === 'note' && e.area === 'Livros' &&
-            (bookFilter === 'Todos' || (e.status ?? 'Quero ler') === bookFilter))}/>
+            bookFilter.includes(e.status ?? 'Quero ler'))}/>
       </>}
       {leisure === 'compras' && <Notes {...actions} emptyLabel="Criar uma lista de compras"
         notes={p.entries.filter((e): e is Note => e.kind === 'note' && e.area === 'Compras')}/>}
