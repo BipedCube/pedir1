@@ -366,7 +366,7 @@ export function AddScreen({
 
           <div className="row-between">
             <span className="muted" style={{ fontSize: 12 }}>
-              O card entra imediatamente na fila FSRS de hoje (+10 XP).
+              O card entra imediatamente na fila FSRS de hoje.
             </span>
             <button
               type="submit"
@@ -509,7 +509,7 @@ export function AddScreen({
                   onChange={(e) => setNSaveDoc(e.target.checked)}
                   style={{ accentColor: 'var(--brand)' }}
                 />
-                Salvar este texto também na Biblioteca de Resumos (+1 Marmita)
+                Salvar este texto também na Biblioteca de Resumos
               </label>
               <button
                 type="button"

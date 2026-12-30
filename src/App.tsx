@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { registerSW } from 'virtual:pwa-register';
 import {
   CalendarDays,
   CheckCircle2,
   Download,
-  Heart,
   Layers,
+  LayoutDashboard,
   Library,
   Moon,
   PlusCircle,
@@ -18,7 +18,6 @@ import type {
   CardDraft,
   CardSource,
   DeckName,
-  PetProfile,
   RatingChoice,
   ReviewLogEntry,
   ScheduleState,
@@ -45,9 +44,10 @@ import { ClinicalPocketScreen } from './components/ClinicalPocketScreen';
 import { ScheduleScreen } from './components/ScheduleScreen';
 import { AddScreen } from './components/AddScreen';
 import { LibraryScreen } from './components/LibraryScreen';
-import { PetScreen } from './components/PetScreen';
 
-type TabId = 'today' | 'clinical' | 'schedule' | 'add' | 'library' | 'pet';
+const PlannerScreen = lazy(() => import('./components/planner/PlannerScreen'));
+
+type TabId = 'planner' | 'today' | 'clinical' | 'schedule' | 'add' | 'library';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -58,7 +58,6 @@ interface AppDataState {
   cards: StudyCard[];
   reviewLogs: ReviewLogEntry[];
   summaries: StudySummaryDoc[];
-  pet: PetProfile;
   settings: AppSettings;
   schedule: ScheduleState;
 }
@@ -66,7 +65,7 @@ interface AppDataState {
 export default function App() {
   const [data, setData] = useState<AppDataState | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
-  const [activeTab, setActiveTab] = useState<TabId>('today');
+  const [activeTab, setActiveTab] = useState<TabId>('planner');
   const [activeDeck, setActiveDeck] = useState<DeckName | 'Todos'>('Todos');
   const [undoStack, setUndoStack] = useState<ReviewUndoSnapshot[]>([]);
   const [prefillNotes, setPrefillNotes] = useState<{
@@ -195,11 +194,6 @@ export default function App() {
     return data.cards.filter((c) => isCardDue(c, now)).length;
   }, [data, now]);
 
-  const pantryCount = useMemo(() => {
-    if (!data) return 0;
-    return data.pet.snacks + data.pet.meals + data.pet.coffees;
-  }, [data]);
-
   const handleInstallPwa = async () => {
     if (!installPrompt) return;
     await installPrompt.prompt();
@@ -221,11 +215,11 @@ export default function App() {
     await refreshData();
     const dueLabel = formatRelativeDue(res.updatedCard.fsrs.due);
     if (res.hitDailyGoalBonus) {
-      showToast(`Meta diária batida! +${res.gainedXp} XP e +1 Cafezinho • Próxima: ${dueLabel}`);
+      showToast(`Meta diária atingida! Próxima revisão em ${dueLabel}`);
     } else if (rating === 'again') {
-      showToast(`Card volta ${dueLabel} • +${res.gainedXp} XP`);
+      showToast(`Card volta ${dueLabel}`);
     } else {
-      showToast(`Próxima revisão: ${dueLabel} • +${res.gainedXp} XP e +1 Lanchinho`);
+      showToast(`Próxima revisão: ${dueLabel}`);
     }
   };
 
@@ -286,8 +280,7 @@ export default function App() {
 
   const handleToggleScheduleBlock = async (blockId: string) => {
     try {
-      const { gainedXp } = await toggleScheduleBlock(blockId, db, new Date(), data?.schedule.periodStart);
-      if (gainedXp > 0) showToast(`Bloco concluído! +${gainedXp} XP para o companheiro.`);
+      await toggleScheduleBlock(blockId, db, new Date(), data?.schedule.periodStart);
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Não foi possível marcar o bloco.');
     }
@@ -298,7 +291,7 @@ export default function App() {
     const created = await addCardsFromDrafts(drafts, source);
     await refreshData();
     if (created.length === 1) {
-      showToast('1 flashcard salvo na fila de Hoje • +10 XP');
+      showToast('1 flashcard salvo na fila de Hoje');
     } else if (created.length > 1) {
       showToast(`${created.length} flashcards salvos na fila de Hoje!`);
     }
@@ -316,7 +309,7 @@ export default function App() {
       await addCardsFromDrafts(drafts, source);
     });
     await refreshData();
-    showToast(`Resumo salvo na Biblioteca com ${drafts.length} cards • +1 Marmita`);
+    showToast(`Resumo salvo na Biblioteca com ${drafts.length} cards`);
   };
 
   const handleUpdateCard = async (card: StudyCard) => {
@@ -365,11 +358,6 @@ export default function App() {
     showToast('Rascunhos extraídos do resumo — edite antes de salvar.');
   };
 
-  const handleUpdatePet = async (nextPet: PetProfile) => {
-    await db.pet.put(nextPet);
-    setData((prev) => (prev ? { ...prev, pet: nextPet } : prev));
-  };
-
   const handleExportBackup = async () => {
     const exportedNow = Date.now();
     if (data) {
@@ -388,7 +376,7 @@ export default function App() {
     a.click();
     document.body.removeChild(a);
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast('Backup JSON exportado com datas FSRS e cronograma.');
+    showToast('Backup exportado com planner, estudos e cronograma.');
   };
 
   const handleImportBackup = async (jsonText: string) => {
@@ -440,24 +428,18 @@ export default function App() {
     icon: typeof Layers;
     badge?: number;
   }[] = [
+    { id: 'planner', label: 'Meu planner', mobileLabel: 'Planner', icon: LayoutDashboard },
     {
       id: 'today',
-      label: 'Hoje',
-      mobileLabel: 'Hoje',
+      label: 'Estudar hoje',
+      mobileLabel: 'Estudar',
       icon: Layers,
       badge: dueCount > 0 ? dueCount : undefined,
     },
     { id: 'clinical', label: 'Plantão Clínico', mobileLabel: 'Plantão', icon: Stethoscope },
-    { id: 'schedule', label: 'Cronograma', mobileLabel: 'Agenda', icon: CalendarDays },
+    { id: 'schedule', label: 'Cronograma', mobileLabel: 'Plano', icon: CalendarDays },
     { id: 'add', label: 'Adicionar', mobileLabel: 'Novo', icon: PlusCircle },
     { id: 'library', label: 'Biblioteca', mobileLabel: 'Cards', icon: Library },
-    {
-      id: 'pet',
-      label: 'Companheiro',
-      mobileLabel: 'Pet',
-      icon: Heart,
-      badge: pantryCount > 0 ? pantryCount : undefined,
-    },
   ];
 
   const isDark = data.settings.theme === 'dark';
@@ -473,7 +455,7 @@ export default function App() {
             </div>
             <div>
               <div className="brand-title">PediR1</div>
-              <div className="brand-sub">Pediatria &amp; Concursos</div>
+              <div className="brand-sub">Planner e estudos</div>
             </div>
           </div>
 
@@ -608,11 +590,24 @@ export default function App() {
           </div>
         )}
 
+        {activeTab === 'planner' && (
+          <Suspense fallback={<div role="status">Abrindo o planner…</div>}>
+            <PlannerScreen
+              now={now}
+              blocks={blocks}
+              reviews={reviews}
+              toggleBlock={handleToggleScheduleBlock}
+              study={() => { setActiveDeck('Todos'); setActiveTab('today'); }}
+              schedule={() => setActiveTab('schedule')}
+              notify={showToast}
+            />
+          </Suspense>
+        )}
+
         {activeTab === 'today' && (
           <TodayScreen
             cards={data.cards}
             reviewLogs={data.reviewLogs}
-            pet={data.pet}
             settings={data.settings}
             activeDeck={activeDeck}
             now={now}
@@ -626,7 +621,6 @@ export default function App() {
             onCycleGoal={handleCycleGoal}
             onToggleRatingMode={handleToggleRatingMode}
             onGoAdd={() => setActiveTab('add')}
-            onGoPet={() => setActiveTab('pet')}
           />
         )}
 
@@ -671,13 +665,6 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'pet' && (
-          <PetScreen
-            pet={data.pet}
-            onUpdatePet={handleUpdatePet}
-            onGoStudy={() => { setActiveDeck('Todos'); setActiveTab('today'); }}
-          />
-        )}
       </main>
 
       {/* Mobile Bottom Tab Bar */}

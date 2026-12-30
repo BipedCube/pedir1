@@ -10,9 +10,21 @@ Aplicativo **PWA offline-first** de flashcards com repetição espaçada real (*
 
 Compare as telas de computador e celular no [tema claro](docs/tema-claro.svg) e no [tema escuro](docs/tema-escuro.svg). As ilustrações usam dados de exemplo.
 
+## Meu planner
+
+Na versão de teste, o painel abre com a rotina e os estudos do dia. Use o lápis ao lado da saudação para colocar seu nome. Toque no título de cada item para editar ou excluir e no quadrado para marcar como concluído.
+
+- **Painel** reúne as três prioridades da semana, tarefas, compromissos, hábitos, próxima prova e a meta real de flashcards. As marcações dos blocos de estudo também aparecem no cronograma.
+- **Agenda** organiza tarefas, compromissos e provas por dia, semana, mês e área. A sugestão para adiar tarefas sem horário nem prioridade considera os próximos sete dias e só move o item ao tocar em **Mover**.
+- **Hábitos** permite escolher dias da semana, treinos e desafios com data final. Toque no dia para registrar a atividade.
+- **Metas** liga objetivos mensais aos anuais. Ao adiar, o histórico continua no período anterior.
+- **Notas** aceita listas, busca e notas fixadas. **Mural** guarda frases e fotos por ano.
+
+Os dados ficam no navegador e no aparelho em uso. Não há sincronização automática. Em **Biblioteca** (ou **Cards** no celular), use **Backup (.json)** para salvar uma cópia privada e **Restaurar** no outro aparelho. A restauração substitui os dados dos estudos e, se o arquivo incluir o planner, também substitui o planner local. Um arquivo antigo sem planner preserva o planner local.
+
 ## Como acompanhar o plano
 
-A aba **Hoje** mostra quantos cards diferentes você estudou e qual é a próxima atividade. Toque em **Base** para alternar entre 10, 20 e 30 cards. Toque no quadro de blocos para abrir a agenda. As revisões já estudadas que voltam à fila têm prioridade sobre novos cards.
+A aba **Estudar hoje** mostra quantos cards diferentes você estudou e qual é a próxima atividade. Toque em **Base** para alternar entre 10, 20 e 30 cards. Toque no quadro de blocos para abrir a agenda. As revisões já estudadas que voltam à fila têm prioridade sobre novos cards.
 
 - **Em dias de estudo**, some à base um terço dos cards que ficaram na fila de dias anteriores, arredondado para cima. O acréscimo é limitado a 50% da base e o total aos cards disponíveis até o fim do dia. Com base 20 e 12 pendências, a meta será de 24 se houver cards suficientes. Conforme você responde, o saldo cai sem reduzir a meta que acabou de cumprir.
 - **Em plantões**, a sugestão fica em até 10 cards. **Nas folgas**, a revisão é opcional. Nenhum desses dias recebe carga extra.
@@ -28,7 +40,7 @@ As marcações da agenda anterior são preservadas. O acompanhamento dos blocos 
 | --- | --- |
 | `src/lib/studyPlan.ts`, `src/types.ts` | Metas por tipo de dia, datas locais, renovação semanal e fila de retomada. |
 | `src/App.tsx`, `src/components/TodayScreen.tsx`, `src/components/ScheduleScreen.tsx`, `src/index.css` | Painel de progresso, agenda, atualização ao retornar ao app, acessibilidade e ajustes para telas estreitas. |
-| `src/lib/db.ts`, `src/lib/validateBackup.ts`, `src/lib/fsrsEngine.ts`, `src/components/PetScreen.tsx` | Bônus alinhado à meta, proteção contra XP repetido, desfazer sem perder outras mudanças, estatísticas por data local e validação do backup antes da troca dos dados. Mantidas as tabelas Dexie v2 e a leitura do JSON v1. |
+| `src/lib/db.ts`, `src/lib/validateBackup.ts`, `src/lib/fsrsEngine.ts`, `src/components/PetScreen.tsx` | Bônus alinhado à meta, proteção contra XP repetido, desfazer sem perder outras mudanças, estatísticas por data local e validação do backup antes da troca dos dados. O esquema v3 adiciona a tabela do planner e mantém a leitura do JSON v1. |
 | `src/components/AddScreen.tsx`, `src/components/LibraryScreen.tsx`, `src/lib/parsers.ts` | Salvamento conjunto de resumo e cards, verificação de duplicatas após editar, preservação de baralho e tag na reimportação, confirmação de exclusão e de restauração. |
 | `src/components/ClinicalPocketScreen.tsx`, `src/lib/clinicalData.ts`, `src/lib/seedData.ts` | Validação de peso e idade, volumes conforme o frasco, alertas, escores completos, separação entre manutenção e Plano C e atualização de textos originais do PNI e da SBP. |
 | `src/lib/core.test.ts`, `src/lib/studyPlan.test.ts`, `README.md` | Testes de regressão e documentação. |
@@ -75,11 +87,11 @@ O arquivo [`standalone/pedir1_app.html`](standalone/pedir1_app.html) é um prot�
 ## Estrutura do projeto
 
 - `src/lib/fsrsEngine.ts` — motor real de repetição espaçada FSRS (`ts-fsrs`) e estatísticas reais
-- `src/lib/db.ts` — persistência IndexedDB (`dexie` v2), cronograma semanal, desfazer atômico e backup/restauração JSON
+- `src/lib/db.ts` — persistência IndexedDB (`dexie`, esquema v3), cronograma semanal, desfazer atômico e backup/restauração JSON
 - `src/lib/clinicalData.ts` — calculadora pediátrica (doses com seletor de concentração, Holliday-Segar com trava neonatal, 5 escores clínicos e calendário PNI 2026)
 - `src/lib/parsers.ts` — importação Anki/CSV/Quizlet e extração estruturada de notas
 - `src/lib/seedData.ts` — cards iniciais verificados (PNI 2026 / SBP / SUS / RLM) e rotina semanal inicial
-- `src/components/` — 6 telas: **Hoje**, **Plantão Clínico**, **Cronograma**, **Adicionar**, **Biblioteca** e **Companheiro**
+- `src/components/` — 7 telas com **Meu planner**, **Estudar hoje**, **Plantão Clínico**, **Cronograma**, **Adicionar**, **Biblioteca** e **Companheiro**
 - `standalone/pedir1_app.html` — versão simplificada em arquivo único para visualização rápida offline
 
 ## Desenvolvimento local

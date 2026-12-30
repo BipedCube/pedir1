@@ -1,3 +1,4 @@
+import { emptyPlanner, validPlanner, type Planner } from './planner';
 import { dateOfDay, reviewPlan, rollSchedule, weekday } from './studyPlan';
 import { validateBackup } from './validateBackup';
 import Dexie, { type Table } from 'dexie';
@@ -36,6 +37,7 @@ export class PediR1Database extends Dexie {
   pet!: Table<PetProfile, string>;
   settings!: Table<AppSettings, string>;
   schedule!: Table<ScheduleState, string>;
+  planner!: Table<Planner, string>;
 
   constructor(name = 'PediR1DB_v1') {
     super(name);
@@ -54,6 +56,7 @@ export class PediR1Database extends Dexie {
       settings: 'id',
       schedule: 'id',
     });
+    this.version(3).stores({ planner: 'id' });
   }
 }
 
@@ -392,12 +395,26 @@ export async function toggleScheduleBlock(
   });
 }
 
+export async function savePlanner(next: Planner, database: PediR1Database = db) {
+  if (!validPlanner(next)) throw new Error('Confira os campos e as datas do planner.');
+  return database.transaction('rw', database.planner, async () => {
+    const current = await database.planner.get('singleton');
+    if ((current?.revision ?? 0) !== next.revision) {
+      throw new Error('O planner mudou em outra aba. Confira a versão atual antes de editar.');
+    }
+    const saved = { ...next, revision: next.revision + 1 };
+    await database.planner.put(saved);
+    return saved;
+  });
+}
+
 export async function exportFullBackup(database: PediR1Database = db): Promise<ExportBundleV1> {
   const data = await loadAllData(database);
   return {
     version: 1,
     exportedAt: new Date().toISOString(),
     ...data,
+    planner: (await database.planner.get('singleton')) ?? emptyPlanner(),
   };
 }
 
@@ -422,6 +439,7 @@ export async function importFullBackup(
       database.pet,
       database.settings,
       database.schedule,
+      database.planner,
     ],
     async () => {
       await database.cards.clear();
@@ -432,6 +450,11 @@ export async function importFullBackup(
       if (summaries.length) await database.summaries.bulkPut(summaries);
       await database.pet.put({ ...buildInitialPet(), ...parsed.pet, id: 'singleton' });
       await database.settings.put({ ...buildInitialSettings(), ...parsed.settings, id: 'singleton' });
+      // Older exports contain no planner. Keep the local one in that case.
+      if (parsed.planner) {
+        const previous = await database.planner.get('singleton');
+        await database.planner.put({ ...parsed.planner, revision: (previous?.revision ?? 0) + 1 });
+      }
       const schedule = parsed.schedule ?? buildInitialSchedule();
       await database.schedule.put(rollSchedule(schedule, toLocalDateKey(new Date())));
     }

@@ -1,3 +1,4 @@
+import { validPlanner } from './planner';
 import { DECK_NAMES, SCHEDULE_CATEGORIES, WEEKDAYS } from '../types';
 import type { ExportBundleV1, ScheduleBlock } from '../types';
 import { toLocalDateKey } from './fsrsEngine';
@@ -35,6 +36,7 @@ export function validateBackup(text: string): ExportBundleV1 {
     const { cards, reviewLogs, summaries, settings, pet, schedule } = data;
     if (
       data.version !== 1 ||
+      (data.planner !== undefined && !validPlanner(data.planner)) ||
       !validIds(cards) ||
       !validIds(reviewLogs) ||
       !validIds(summaries) ||

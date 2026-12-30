@@ -512,7 +512,7 @@ export function LibraryScreen({
         <div>
           <h2 className="card-title">Exportar &amp; Backup (Celular ↔ Computador)</h2>
           <p className="muted" style={{ margin: '2px 0 0', fontSize: 12 }}>
-            Seus dados ficam salvos offline neste aparelho. Exporte para o Anki (.txt/CSV são parciais) ou salve o backup completo (.json) com datas FSRS.
+            Seus dados ficam salvos offline neste aparelho. Exporte para o Anki (.txt/CSV são parciais) ou salve o backup completo (.json) com o planner, os estudos e o cronograma. Guarde esse arquivo em um lugar privado.
           </p>
           <div style={{ marginTop: 6 }}>
             <span className={`badge ${lastBackupAt ? 'badge-brand' : 'badge-warn'}`}>
@@ -572,7 +572,7 @@ export function LibraryScreen({
             onChange={(e) => {
               const file = e.target.files?.[0];
               e.target.value = '';
-              if (!file || !window.confirm('Restaurar este backup substituirá os cards, resumos, revisões, agenda e perfil neste aparelho. Continuar?')) return;
+              if (!file || !window.confirm('Restaurar este backup substituirá os cards, resumos, revisões, cronograma e perfil neste aparelho. Se o arquivo incluir um planner, ele também substituirá o atual. Continuar?')) return;
               const reader = new FileReader();
               reader.onload = () => void onImportBackup(String(reader.result ?? ''));
               reader.onerror = () => window.alert('Não foi possível ler o backup.');

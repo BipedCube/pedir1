@@ -160,7 +160,7 @@ button {
   bottom: 0;
   z-index: 40;
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   background-color: var(--surface);
   border-top: 1px solid var(--border);
   padding: 5px 4px calc(6px + env(safe-area-inset-bottom));
@@ -179,7 +179,7 @@ button {
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--ink-muted);
-  font-size: 10.5px;
+  font-size: clamp(9px, 2.65vw, 10.5px);
   font-weight: 500;
   position: relative;
   transition: background-color 140ms ease, color 140ms ease;
@@ -856,64 +856,6 @@ button {
   background-color: var(--lavender);
   color: var(--violet);
   border-color: color-mix(in srgb, var(--violet) 34%, transparent);
-}
-
-/* ==================== PET ANIMATIONS ==================== */
-
-@keyframes petBreathe {
-  0%,
-  100% {
-    transform: translateY(0) scale(1);
-  }
-  50% {
-    transform: translateY(-4px) scale(1.015);
-  }
-}
-
-@keyframes petHop {
-  0% {
-    transform: translateY(0) scale(1);
-  }
-  35% {
-    transform: translateY(-16px) scale(1.05);
-  }
-  65% {
-    transform: translateY(2px) scale(0.97);
-  }
-  100% {
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes floatUp {
-  0% {
-    opacity: 0;
-    transform: translate(-50%, 6px);
-  }
-  20% {
-    opacity: 1;
-    transform: translate(-50%, -4px);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-50%, -26px);
-  }
-}
-
-.pet-idle {
-  animation: petBreathe 3s ease-in-out infinite;
-}
-
-.pet-hopping {
-  animation: petHop 460ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.pet-float {
-  position: absolute;
-  top: 4px;
-  left: 50%;
-  animation: floatUp 1.1s ease-out forwards;
-  pointer-events: none;
 }
 
 /* ==================== LISTS, DIVIDER & TOAST ==================== */

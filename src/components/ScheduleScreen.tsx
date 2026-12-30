@@ -168,7 +168,7 @@ export function ScheduleScreen({
           <summary>Como o plano se ajusta</summary>
           <p>Semana completa, sem retomadas de semanas anteriores · {plan.weekDone} de {plan.weekTotal} blocos de estudo.</p>
           <p>O percentual considera os blocos de estudo da semana até hoje e as pendências trazidas de outras semanas. Blocos de plantão ou descanso e atividades em folgas ficam fora da conta. Revisões marcadas no dia de plantão contam normalmente.</p>
-          <p>Marque os blocos ao terminar. A primeira conclusão de cada ocorrência rende 15 XP. Toda segunda a rotina recomeça. A agenda distribui um bloco atrasado por dia de estudo, começando pelo mais antigo. Você também pode concluir pendências direto na lista.</p>
+          <p>Marque os blocos ao terminar. Toda segunda a rotina recomeça. A agenda distribui um bloco atrasado por dia de estudo, começando pelo mais antigo. Você também pode concluir pendências direto na lista.</p>
           <p>A meta considera os cards disponíveis até o fim do dia. A meta base recebe um terço da fila anterior, arredondado para cima, com acréscimo máximo de 50%. Em plantões são até 10 cards e na folga a revisão é opcional.</p>
           <p>O progresso conta cada card uma vez por dia. A taxa de acertos considera todas as respostas. Só o FSRS determina a próxima revisão.</p>
         </details>

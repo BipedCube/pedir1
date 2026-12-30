@@ -18,10 +18,10 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'],
       manifest: {
-        name: 'PediR1 — Estudo para Residência & Concursos',
+        name: 'PediR1 — Planner e estudos de Pediatria',
         short_name: 'PediR1',
         description:
-          'Flashcards com repetição espaçada FSRS, resumos e companheiro de estudos 100% offline.',
+          'Planner, finanças, flashcards e resumos para estudar e organizar a rotina offline.',
         theme_color: '#fcfaf7',
         background_color: '#fcfaf7',
         display: 'standalone',

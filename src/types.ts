@@ -165,4 +165,5 @@ export interface ExportBundleV1 {
   pet: PetProfile;
   settings: AppSettings;
   schedule?: ScheduleState;
+  planner?: import('./lib/planner').Planner;
 }

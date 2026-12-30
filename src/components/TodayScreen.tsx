@@ -1,3 +1,4 @@
+import { StudyLog } from './planner/StudyLog';
 import { useEffect, useMemo, useState } from 'react';
 import {
   CalendarDays,
@@ -8,12 +9,10 @@ import {
   Plus,
   RotateCcw,
   SlidersHorizontal,
-  Sparkles,
 } from 'lucide-react';
 import type {
   AppSettings,
   DeckName,
-  PetProfile,
   RatingChoice,
   ReviewLogEntry,
   StudyCard,
@@ -27,12 +26,10 @@ import {
   previewIntervals,
 } from '../lib/fsrsEngine';
 import type { BlockPlan, ReviewPlan } from '../lib/studyPlan';
-import { PetSvg } from './PetSvg';
 
 interface TodayScreenProps {
   cards: StudyCard[];
   reviewLogs: ReviewLogEntry[];
-  pet: PetProfile;
   settings: AppSettings;
   activeDeck: DeckName | 'Todos';
   now: Date;
@@ -46,13 +43,11 @@ interface TodayScreenProps {
   onCycleGoal: () => Promise<void>;
   onToggleRatingMode: () => Promise<void>;
   onGoAdd: () => void;
-  onGoPet: () => void;
 }
 
 export function TodayScreen({
   cards,
   reviewLogs,
-  pet,
   settings,
   activeDeck,
   canUndo,
@@ -66,7 +61,6 @@ export function TodayScreen({
   onCycleGoal,
   onToggleRatingMode,
   onGoAdd,
-  onGoPet,
 }: TodayScreenProps) {
   const [revealedKey, setRevealedKey] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -123,6 +117,7 @@ export function TodayScreen({
   // Keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (document.querySelector('dialog[open]')) return;
       const tag = (document.activeElement?.tagName ?? '').toUpperCase();
       if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || tag === 'BUTTON' && ['Space','Enter'].includes(e.code)) return;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -165,7 +160,6 @@ export function TodayScreen({
     ?? blocks.todayBlocks.find(b => !b.done);
   const blockDone = blocks.todayBlocks.filter(b => b.done).length;
   const isRecovery = blocks.recovery.some(r => r.date === blocks.today && !r.block.done);
-  const totalPantry = pet.snacks + pet.meals + pet.coffees;
   const maxBar = Math.max(settings.dailyGoal, 10, ...stats.last7Days.map((d) => d.count));
 
   return (
@@ -179,6 +173,8 @@ export function TodayScreen({
           </p>
         </div>
       </div>
+
+      <StudyLog today={blocks.today} />
 
       <section className="study-plan" aria-label="Plano de hoje">
         <div className="plan-tile plan-goal">
@@ -412,10 +408,6 @@ export function TodayScreen({
                 <Plus size={15} />
                 Adicionar ou importar cards
               </button>
-              <button type="button" className="btn btn-secondary" onClick={onGoPet}>
-                <Sparkles size={15} />
-                Ver {pet.name}
-              </button>
             </div>
           </div>
         )}
@@ -458,10 +450,7 @@ export function TodayScreen({
         )}
       </div>
 
-      {/* Real Metrics + Compact Mascot Row */}
-      <div className="two-col">
-        {/* 100% Real 7-day history */}
-        <div className="card card-compact stack-md">
+      <div className="card card-compact stack-md" style={{ width: '100%', maxWidth: 540, margin: '0 auto' }}>
           <div className="row-between">
             <div>
               <h2 className="card-title">Revisões nos últimos 7 dias</h2>
@@ -526,43 +515,6 @@ export function TodayScreen({
           </div>
         </div>
 
-        {/* Mini Companheiro Card */}
-        <div className="card card-compact stack-md" style={{ justifyContent: 'space-between' }}>
-          <div className="row-between" style={{ alignItems: 'flex-start' }}>
-            <div className="stack-sm" style={{ flex: 1, minWidth: 0 }}>
-              <div className="row-gap">
-                <h2 className="card-title">{pet.name}</h2>
-                <span className="badge badge-brand mono">{pet.xp} XP</span>
-              </div>
-              <p className="muted" style={{ margin: 0, fontSize: 12 }}>
-                {totalPantry > 0
-                  ? `${totalPantry} ${totalPantry === 1 ? 'item' : 'itens'} na despensa pronto${totalPantry === 1 ? '' : 's'} para alimentar.`
-                  : 'Revise flashcards para ganhar lanchinhos na despensa!'}
-              </p>
-            </div>
-            <div className="pet-idle" style={{ flexShrink: 0 }}>
-              <PetSvg pet={pet} size={78} />
-            </div>
-          </div>
-
-          <div className="stack-sm">
-            <div className="row-between" style={{ fontSize: 12 }}>
-              <span className="muted">Energia do companheiro</span>
-              <span className="mono" style={{ fontWeight: 600 }}>
-                {Math.round(pet.energy)}%
-              </span>
-            </div>
-            <div className="progress-track">
-              <div className="progress-fill" style={{ width: `${Math.round(pet.energy)}%` }} />
-            </div>
-            <div style={{ paddingTop: 4 }}>
-              <button type="button" className="btn btn-secondary btn-sm btn-full" onClick={onGoPet}>
-                Alimentar &amp; vestir {pet.name}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
     </section>
   );
 }
