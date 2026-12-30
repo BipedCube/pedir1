@@ -162,6 +162,14 @@ export function Editor({ initial, planner, save, close }: Props) {
             <textarea className="textarea" rows={2} value={e.detail} onChange={ev => update({ detail: ev.target.value })}/></Field>}
           {e.kind === 'note' && e.area === 'Livros' && <>
             <div>
+              <span className="field-label">Situação do livro</span>
+              <div className="pl-options">
+                {(['Quero ler', 'Lendo', 'Terminado'] as const).map(st =>
+                  <button type="button" key={st} aria-pressed={(e.status ?? 'Quero ler') === st}
+                    onClick={() => update({ status: st })}>{st}</button>)}
+              </div>
+            </div>
+            <div>
               <span className="field-label">Sua avaliação</span>
               <div className="pl-stars" role="radiogroup" aria-label="Avaliação em estrelas">
                 {[1, 2, 3, 4, 5].map(n => <button type="button" key={n} role="radio"

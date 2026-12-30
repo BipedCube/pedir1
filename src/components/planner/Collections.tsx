@@ -113,6 +113,7 @@ export function Notes({ notes, edit, update, create, emptyLabel = 'Criar uma not
           <button className="pl-icon" aria-label={n.pinned ? 'Desafixar nota' : 'Fixar nota'} onClick={() => update({ ...n, pinned: !n.pinned })}>
             <Pin size={16} fill={n.pinned ? 'currentColor' : 'none'}/></button>
         </div>
+        {n.area === 'Livros' && <span className="pl-book-status" data-status={n.status ?? 'Quero ler'}>{n.status ?? 'Quero ler'}</span>}
         {n.area === 'Livros' && <div className="pl-stars pl-stars-view" aria-label={n.rating ? 'Avaliação: ' + n.rating + ' de 5 estrelas' : 'Sem avaliação ainda'}>
           {[1, 2, 3, 4, 5].map(i => <Star key={i} size={17} fill={(n.rating ?? 0) >= i ? 'currentColor' : 'none'}/>)}
           <span className="muted">{n.rating ? n.rating + ' de 5' : 'Sem avaliação'}</span>
