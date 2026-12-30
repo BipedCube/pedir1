@@ -36,6 +36,7 @@ export interface Note extends Item {
   checklist: { text: string; done: boolean }[];
   image?: string; // capa do livro: foto do aparelho (data URL) ou URL https
   rating?: number; // avaliação do livro, de 0 a 5 estrelas
+  status?: 'Quero ler' | 'Lendo' | 'Terminado'; // situação de leitura do livro
 }
 
 export interface Routine extends Item {
@@ -146,6 +147,7 @@ function validEntry(e: Entry): boolean {
       return isText(e.text) && typeof e.pinned === 'boolean' && Array.isArray(e.checklist) &&
         e.checklist.every(c => filled(c?.text) && typeof c.done === 'boolean') &&
         (e.rating === undefined || (Number.isInteger(e.rating) && e.rating >= 0 && e.rating <= 5)) &&
+        (e.status === undefined || ['Quero ler', 'Lendo', 'Terminado'].includes(e.status)) &&
         (e.image === undefined || e.image === '' ||
           (isText(e.image) && e.image.length <= 500000 &&
             (/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(e.image) ||

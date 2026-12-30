@@ -46,9 +46,10 @@ describe('Planner pessoal', () => {
   });
   it('aceita livro com capa e avaliação de até cinco estrelas e rejeita avaliação fora da faixa', () => {
     const book: Note = { kind: 'note', id: 'b', title: 'Quarta Asa', area: 'Livros', text: '',
-      pinned: false, checklist: [], rating: 5, image: 'https://covers.openlibrary.org/b/id/1-M.jpg' };
+      pinned: false, checklist: [], rating: 5, status: 'Terminado', image: 'https://covers.openlibrary.org/b/id/1-M.jpg' };
     expect(validPlanner({ ...emptyPlanner(), entries: [book] })).toBe(true);
     expect(validPlanner({ ...emptyPlanner(), entries: [{ ...book, rating: 6 }] })).toBe(false);
+    expect(validPlanner({ ...emptyPlanner(), entries: [{ ...book, status: 'Lendo' }] })).toBe(true);
     expect(validPlanner({ ...emptyPlanner(), entries: [{ ...book, image: 'http://exemplo.com/capa.jpg' }] })).toBe(false);
   });
   it('desvincula metas ao trocar de ano e preserva as metas mensais ao excluir a anual', () => {

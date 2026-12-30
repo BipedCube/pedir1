@@ -50,6 +50,7 @@ export default function PlannerScreen({ now, reviews, blocks, study, schedule, t
   const [day, setDay] = useState(today);
   const [period, setPeriod] = useState(today.slice(0, 7));
   const [leisure, setLeisure] = useState<'wishlist' | 'livros' | 'compras'>('wishlist');
+  const [bookFilter, setBookFilter] = useState<'Todos' | 'Quero ler' | 'Lendo' | 'Terminado'>('Todos');
   const [financeMonth, setFinanceMonth] = useState(today.slice(0, 7));
   const [payment, setPayment] = useState<{ item: Due; base: Planner } | null>(null);
   const [draft, setDraft] = useState<{ entry: Entry | { kind: 'name'; name: string }; base: Planner } | null>(null);
@@ -132,7 +133,7 @@ export default function PlannerScreen({ now, reviews, blocks, study, schedule, t
       case 'Metas': return edit({ ...base(), kind: 'goal', period, status: 'Em andamento', yearlyId: '', detail: '' });
       case 'Notas': return edit({ ...base(), kind: 'note', pinned: false, text: '', checklist: [] });
       case 'Lazer':
-        if (leisure === 'livros') return edit({ ...base(), kind: 'note', area: 'Livros', pinned: false, text: '', checklist: [], image: '', rating: 0 });
+        if (leisure === 'livros') return edit({ ...base(), kind: 'note', area: 'Livros', pinned: false, text: '', checklist: [], image: '', rating: 0, status: 'Quero ler' });
         if (leisure === 'compras') return edit({ ...base(), kind: 'note', area: 'Compras', title: 'Lista de compras', pinned: false, text: '', checklist: [] });
         return edit({ ...base(), kind: 'wish', area: 'Lazer', image: '', year: today.slice(0, 4) });
     }
@@ -231,8 +232,18 @@ export default function PlannerScreen({ now, reviews, blocks, study, schedule, t
         <button aria-pressed={leisure === 'compras'} onClick={() => setLeisure('compras')}>Lista de compras</button>
       </div>
       {leisure === 'wishlist' && <Board {...actions} wishes={p.entries.filter((e): e is Wish => e.kind === 'wish')}/>}
-      {leisure === 'livros' && <Notes {...actions} emptyLabel="Adicionar um livro (lendo, quero ler ou terminei)"
-        notes={p.entries.filter((e): e is Note => e.kind === 'note' && e.area === 'Livros')}/>}
+      {leisure === 'livros' && <>
+        <div className="pl-options" role="tablist" aria-label="Filtrar livros por situação">
+          {(['Todos', 'Quero ler', 'Lendo', 'Terminado'] as const).map(f => {
+            const count = p.entries.filter(e => e.kind === 'note' && e.area === 'Livros' &&
+              (f === 'Todos' || (e.status ?? 'Quero ler') === f)).length;
+            return <button key={f} aria-pressed={bookFilter === f} onClick={() => setBookFilter(f)}>{f} ({count})</button>;
+          })}
+        </div>
+        <Notes {...actions} emptyLabel="Adicionar um livro (lendo, quero ler ou terminei)"
+          notes={p.entries.filter((e): e is Note => e.kind === 'note' && e.area === 'Livros' &&
+            (bookFilter === 'Todos' || (e.status ?? 'Quero ler') === bookFilter))}/>
+      </>}
       {leisure === 'compras' && <Notes {...actions} emptyLabel="Criar uma lista de compras"
         notes={p.entries.filter((e): e is Note => e.kind === 'note' && e.area === 'Compras')}/>}
     </>}
