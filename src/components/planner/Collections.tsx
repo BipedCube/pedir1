@@ -96,7 +96,7 @@ export function Goals({ today, goals, period, select, edit, update, create }: Ac
   </>;
 }
 
-export function Notes({ notes, edit, update, create }: Omit<Actions, 'today'> & { notes: Note[]; create: () => void }) {
+export function Notes({ notes, edit, update, create, emptyLabel = 'Criar uma nota ou lista' }: Omit<Actions, 'today'> & { notes: Note[]; create: () => void; emptyLabel?: string }) {
   const [query, setQuery] = useState('');
   const visible = notes.filter(n => [n.title, n.text, n.area, ...n.checklist.map(c => c.text)].join(' ')
     .toLocaleLowerCase('pt-BR').includes(query.toLocaleLowerCase('pt-BR').trim())).sort((a, b) => Number(b.pinned) - Number(a.pinned));
@@ -114,23 +114,23 @@ export function Notes({ notes, edit, update, create }: Omit<Actions, 'today'> & 
         {n.checklist.map((c, i) => <label key={i} className={'pl-toggle ' + (c.done ? 'pl-done' : '')}>
           <input type="checkbox" checked={c.done} onChange={() => update({ ...n, checklist: n.checklist.map((v, j) => j === i ? { ...v, done: !v.done } : v) })}/>{c.text}</label>)}
       </section>)}
-      <button className="pl-empty" onClick={create}><Plus size={18}/> Criar uma nota ou lista</button>
+      <button className="pl-empty" onClick={create}><Plus size={18}/> {emptyLabel}</button>
     </div>
   </>;
 }
 
-export function Board({ wishes, year, select, today, edit, create }: Pick<Actions, 'today' | 'edit'> & {
-  wishes: Wish[]; year: string; select: (year: string) => void; create: () => void;
+export function Board({ wishes, edit, create }: Pick<Actions, 'edit'> & {
+  wishes: Wish[]; create: () => void;
 }) {
   return <>
-    <div className="pl-between"><h2>Mural dos sonhos</h2>
-      <Period label={year} reset={() => select(today.slice(0, 4))} change={n => select(String(Number(year) + n))}/>
+    <div className="pl-between"><h2>Wishlist de comprinhas</h2>
+      <span className="muted">{wishes.length} {wishes.length === 1 ? 'item' : 'itens'}</span>
     </div>
     <div className="pl-collection pl-board">
-      {wishes.filter(w => w.year === year).map(w => <button key={w.id} className="card pl-wish" onClick={() => edit(w)}>
+      {wishes.map(w => <button key={w.id} className="card pl-wish" onClick={() => edit(w)}>
         {w.image && <img alt="" src={w.image}/>}<span>{w.title}</span><small>{w.area}</small>
       </button>)}
-      <button className="pl-empty" onClick={create}><ImagePlus size={20}/> Adicionar uma foto ou frase</button>
+      <button className="pl-empty" onClick={create}><ImagePlus size={20}/> Adicionar comprinha (foto opcional)</button>
     </div>
   </>;
 }

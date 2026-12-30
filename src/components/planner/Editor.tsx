@@ -13,8 +13,8 @@ interface Props {
   close: () => void;
 }
 
-const labels = { task: 'Agenda', goal: 'Meta', routine: 'Minha rotina', note: 'Nota', wish: 'Mural dos sonhos', name: 'Meu painel' };
-const areas = ['Pessoal', 'Estudos', 'Trabalho', 'Casa', 'Saúde', 'Leitura', 'Autocuidado', 'Lazer'];
+const labels = { task: 'Agenda', goal: 'Meta', routine: 'Minha rotina', note: 'Nota', wish: 'Wishlist de comprinhas', name: 'Meu painel' };
+const areas = ['Pessoal', 'Estudos', 'Trabalho', 'Casa', 'Saúde', 'Leitura', 'Livros', 'Compras', 'Autocuidado', 'Lazer'];
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className="field"><span className="field-label">{label}</span>{children}</label>;
@@ -112,7 +112,7 @@ export function Editor({ initial, planner, save, close }: Props) {
           {e.kind === 'routine' && <div className="pl-options">{(['Hábito', 'Treino', 'Desafio'] as const).map(type =>
             <button type="button" key={type} aria-pressed={e.type === type} onClick={() => update({ type,
               until: type === 'Desafio' ? (e.until || shiftDay(e.from, 29)) : e.type === 'Desafio' ? '' : e.until })}>{type}</button>)}</div>}
-          <Field label={e.kind === 'wish' ? 'Frase ou sonho' : 'Título'}>
+          <Field label={e.kind === 'wish' ? 'O que você quer comprar?' : e.kind === 'note' && e.area === 'Livros' ? 'Título do livro' : e.kind === 'note' && e.area === 'Compras' ? 'Nome da lista' : 'Título'}>
             <input autoFocus className="input" value={e.title} required maxLength={160} onChange={ev => update({ title: ev.target.value })}/>
           </Field>
           {e.kind === 'task' && <>
@@ -160,8 +160,8 @@ export function Editor({ initial, planner, save, close }: Props) {
           {(e.kind === 'task' || e.kind === 'goal') && <Field label="Detalhes (opcional)">
             <textarea className="textarea" rows={2} value={e.detail} onChange={ev => update({ detail: ev.target.value })}/></Field>}
           {e.kind === 'note' && <>
-            <Field label="Anotações"><textarea className="textarea" rows={4} value={e.text} onChange={ev => update({ text: ev.target.value })}/></Field>
-            <Field label="Lista de tarefas (uma por linha)"><textarea className="textarea" rows={3} value={list} onChange={ev => setList(ev.target.value)}/></Field>
+            <Field label={e.area === 'Livros' ? 'Autor, onde parei, o que achei' : e.area === 'Compras' ? 'Observações (opcional)' : 'Anotações'}><textarea className="textarea" rows={4} value={e.text} onChange={ev => update({ text: ev.target.value })}/></Field>
+            <Field label={e.area === 'Compras' ? 'Itens da lista (um por linha)' : e.area === 'Livros' ? 'Capítulos ou metas de leitura (uma por linha)' : 'Lista de tarefas (uma por linha)'}><textarea className="textarea" rows={3} value={list} onChange={ev => setList(ev.target.value)}/></Field>
             <label className="pl-toggle"><input type="checkbox" checked={e.pinned} onChange={ev => update({ pinned: ev.target.checked })}/>Fixar no início das notas</label>
           </>}
           {e.kind === 'wish' && <>
