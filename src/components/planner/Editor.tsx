@@ -45,6 +45,7 @@ export function Editor({ initial, planner, save, close }: Props) {
   const [list, setList] = useState(initial.kind === 'note' ? initial.checklist.map(c => c.text).join('\n') : '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [covers, setCovers] = useState<{ image: string; title: string; author: string }[]>([]);
   const existing = e.kind !== 'name' && planner.entries.some(i => i.id === e.id);
   const monthly = e.kind === 'goal' && e.period.length === 7;
   const update = (patch: Partial<Draft>) => set(prev => ({ ...prev, ...patch }) as Draft);
@@ -176,17 +177,43 @@ export function Editor({ initial, planner, save, close }: Props) {
                 <button type="button" className="btn btn-secondary" disabled={busy || !e.title.trim()} onClick={async () => {
                   setBusy(true); setError('');
                   try {
-                    const res = await fetch('https://openlibrary.org/search.json?limit=1&fields=cover_i,title,author_name&title=' + encodeURIComponent(e.title.trim()));
-                    const data = await res.json();
-                    const doc = data?.docs?.[0];
-                    if (!doc?.cover_i) { setError('Não achei a capa desse livro. Você pode enviar uma foto da capa.'); return; }
-                    update({ image: 'https://covers.openlibrary.org/b/id/' + doc.cover_i + '-M.jpg',
-                      text: e.text || (doc.author_name?.[0] ? 'Autor(a): ' + doc.author_name[0] : e.text) });
+                    const title = e.title.trim();
+                    const search = async (param: string) => {
+                      const res = await fetch('https://openlibrary.org/search.json?limit=6&fields=cover_i,title,author_name&' + param + '=' + encodeURIComponent(title));
+                      const data = await res.json();
+                      return (data?.docs ?? []).filter((d: { cover_i?: number }) => d.cover_i);
+                    };
+                    // Título em português costuma não estar no catálogo: tenta o título exato
+                    // e depois a busca geral, mostrando as opções para ela escolher a certa.
+                    let docs = await search('title');
+                    if (!docs.length) docs = await search('q');
+                    if (!docs.length) { setCovers([]); setError('Não achei a capa desse livro. Tente o título original ou envie uma foto da capa.'); return; }
+                    const options = docs.slice(0, 4).map((d: { cover_i: number; title?: string; author_name?: string[] }) => ({
+                      image: 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-M.jpg',
+                      title: d.title ?? title, author: d.author_name?.[0] ?? '',
+                    }));
+                    if (options.length === 1) {
+                      setCovers([]);
+                      update({ image: options[0].image,
+                        text: e.text || (options[0].author ? 'Autor(a): ' + options[0].author : e.text) });
+                    } else setCovers(options);
                   } catch { setError('Não consegui buscar a capa agora. Confira a internet ou envie uma foto.'); }
                   finally { setBusy(false); }
                 }}><Search size={15}/> Buscar capa pelo nome</button>
                 {e.image && <button type="button" className="btn btn-secondary" onClick={() => update({ image: '' })}>Remover capa</button>}
               </div>
+              {covers.length > 0 && <div>
+                <span className="field-label">Toque na capa certa</span>
+                <div className="pl-cover-options">
+                  {covers.map(c => <button type="button" key={c.image} onClick={() => {
+                    setCovers([]);
+                    update({ image: c.image, text: e.text || (c.author ? 'Autor(a): ' + c.author : e.text) });
+                  }}>
+                    <img src={c.image} alt={'Capa de ' + c.title}/>
+                    <span>{c.title}{c.author ? ' · ' + c.author : ''}</span>
+                  </button>)}
+                </div>
+              </div>}
               <input type="file" accept="image/*" className="input" disabled={busy} aria-label="Enviar foto da capa" onChange={async ev => {
                 const file = ev.target.files?.[0];
                 if (!file) return;
