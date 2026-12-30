@@ -18,7 +18,7 @@ Na versão de teste, o painel abre com a rotina e os estudos do dia. Use o lápi
 - **Agenda** organiza tarefas, compromissos e provas por dia, semana, mês e área. A sugestão para adiar tarefas sem horário nem prioridade considera os próximos sete dias e só move o item ao tocar em **Mover**.
 - **Hábitos** permite escolher dias da semana, treinos e desafios com data final. Toque no dia para registrar a atividade.
 - **Metas** liga objetivos mensais aos anuais. Ao adiar, o histórico continua no período anterior.
-- **Notas** aceita listas, busca e notas fixadas. **Lazer** reúne a wishlist de comprinhas (com foto opcional), os livros e as listas de compras pessoais.
+- **Notas** aceita listas, busca e notas fixadas. **Lazer** reúne a wishlist de comprinhas (com foto opcional), os livros (com capa buscada pelo nome ou foto do aparelho e avaliação de até cinco estrelas) e as listas de compras pessoais.
 
 Os dados ficam no navegador e no aparelho em uso. Não há sincronização automática. Em **Estudos → Biblioteca**, use **Backup (.json)** para salvar uma cópia privada e **Restaurar** no outro aparelho. A restauração substitui os dados dos estudos e, se o arquivo incluir o planner, também substitui o planner local. Um arquivo antigo sem planner preserva o planner local.
 

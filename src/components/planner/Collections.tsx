@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ChevronRight, ImagePlus, Pin, Plus, Search } from 'lucide-react';
+import { BookOpen, Check, ChevronRight, ImagePlus, Pin, Plus, Search, Star } from 'lucide-react';
 import { WEEKDAYS } from '../../types';
 import { shiftDay, shortDate } from '../../lib/studyPlan';
 import { changeMonth, checkRoutine, daysFrom, isPlanned, localDay, weekOf,
@@ -104,12 +104,19 @@ export function Notes({ notes, edit, update, create, emptyLabel = 'Criar uma not
     <label className="pl-search"><Search size={17}/><input className="input" type="search" placeholder="Buscar por título, texto ou área" aria-label="Buscar notas" value={query} onChange={ev => setQuery(ev.target.value)}/></label>
     {query && !visible.length && <span className="muted">Nenhuma nota encontrada.</span>}
     <div className="pl-collection">
-      {visible.map(n => <section className="card pl-note" key={n.id}>
+      {visible.map(n => <section className={'card pl-note' + (n.area === 'Livros' ? ' pl-book' : '')} key={n.id}>
+        {n.area === 'Livros' && <button className="pl-book-cover" onClick={() => edit(n)} aria-label={'Editar ' + n.title}>
+          {n.image ? <img src={n.image} alt={'Capa de ' + n.title}/> : <span><BookOpen size={34}/></span>}
+        </button>}
         <div className="pl-between">
           <button className="pl-text" onClick={() => edit(n)}><small>{n.area}</small><strong>{n.title}</strong></button>
           <button className="pl-icon" aria-label={n.pinned ? 'Desafixar nota' : 'Fixar nota'} onClick={() => update({ ...n, pinned: !n.pinned })}>
             <Pin size={16} fill={n.pinned ? 'currentColor' : 'none'}/></button>
         </div>
+        {n.area === 'Livros' && <div className="pl-stars pl-stars-view" aria-label={n.rating ? 'Avaliação: ' + n.rating + ' de 5 estrelas' : 'Sem avaliação ainda'}>
+          {[1, 2, 3, 4, 5].map(i => <Star key={i} size={17} fill={(n.rating ?? 0) >= i ? 'currentColor' : 'none'}/>)}
+          <span className="muted">{n.rating ? n.rating + ' de 5' : 'Sem avaliação'}</span>
+        </div>}
         {n.text && <button className="pl-text" onClick={() => edit(n)}><p>{n.text}</p></button>}
         {n.checklist.map((c, i) => <label key={i} className={'pl-toggle ' + (c.done ? 'pl-done' : '')}>
           <input type="checkbox" checked={c.done} onChange={() => update({ ...n, checklist: n.checklist.map((v, j) => j === i ? { ...v, done: !v.done } : v) })}/>{c.text}</label>)}

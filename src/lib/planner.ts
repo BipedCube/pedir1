@@ -34,6 +34,8 @@ export interface Note extends Item {
   text: string;
   pinned: boolean;
   checklist: { text: string; done: boolean }[];
+  image?: string; // capa do livro: foto do aparelho (data URL) ou URL https
+  rating?: number; // avaliação do livro, de 0 a 5 estrelas
 }
 
 export interface Routine extends Item {
@@ -142,7 +144,12 @@ function validEntry(e: Entry): boolean {
         ['Em andamento', 'Concluída', 'Adiada', 'Encerrada'].includes(e.status) && isText(e.yearlyId) && isText(e.detail);
     case 'note':
       return isText(e.text) && typeof e.pinned === 'boolean' && Array.isArray(e.checklist) &&
-        e.checklist.every(c => filled(c?.text) && typeof c.done === 'boolean');
+        e.checklist.every(c => filled(c?.text) && typeof c.done === 'boolean') &&
+        (e.rating === undefined || (Number.isInteger(e.rating) && e.rating >= 0 && e.rating <= 5)) &&
+        (e.image === undefined || e.image === '' ||
+          (isText(e.image) && e.image.length <= 500000 &&
+            (/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(e.image) ||
+             (e.image.length <= 500 && /^https:\/\/[^\s]+$/.test(e.image)))));
     case 'routine':
       return ['Hábito', 'Treino', 'Desafio'].includes(e.type) && validDay(e.from) &&
         (e.until === '' || (validDay(e.until) && e.until >= e.from)) &&

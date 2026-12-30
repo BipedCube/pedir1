@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PediR1Database, exportFullBackup, importFullBackup, loadAllData, savePlanner } from './db';
 import {
   carryGoal, changeMonth, checkRoutine, emptyPlanner, gap, isPlanned, lighterDay, monthDays,
-  priorities, sortedTasks, validPlanner, withoutEntry, type Task, type Routine, type Goal
+  priorities, sortedTasks, validPlanner, withoutEntry, type Task, type Routine, type Goal, type Note
 } from './planner';
 
 const task: Task = {
@@ -43,6 +43,13 @@ describe('Planner pessoal', () => {
     const done = checkRoutine(habit, '2026-12-31', '2026-12-31');
     expect(done.checks).toEqual(['2026-12-31']);
     expect(checkRoutine(done, '2026-12-31', '2026-12-31')).toEqual(habit);
+  });
+  it('aceita livro com capa e avaliação de até cinco estrelas e rejeita avaliação fora da faixa', () => {
+    const book: Note = { kind: 'note', id: 'b', title: 'Quarta Asa', area: 'Livros', text: '',
+      pinned: false, checklist: [], rating: 5, image: 'https://covers.openlibrary.org/b/id/1-M.jpg' };
+    expect(validPlanner({ ...emptyPlanner(), entries: [book] })).toBe(true);
+    expect(validPlanner({ ...emptyPlanner(), entries: [{ ...book, rating: 6 }] })).toBe(false);
+    expect(validPlanner({ ...emptyPlanner(), entries: [{ ...book, image: 'http://exemplo.com/capa.jpg' }] })).toBe(false);
   });
   it('desvincula metas ao trocar de ano e preserva as metas mensais ao excluir a anual', () => {
     expect(carryGoal(goal, 'n')).toMatchObject({ period: '2027-01', yearlyId: '' });
