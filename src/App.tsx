@@ -4,6 +4,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Download,
+  BookOpen,
   Layers,
   LayoutDashboard,
   Library,
@@ -47,7 +48,8 @@ import { LibraryScreen } from './components/LibraryScreen';
 
 const PlannerScreen = lazy(() => import('./components/planner/PlannerScreen'));
 
-type TabId = 'planner' | 'today' | 'clinical' | 'schedule' | 'add' | 'library';
+type TabId = 'planner' | 'studies' | 'clinical';
+type StudyTab = 'today' | 'schedule' | 'add' | 'library';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -66,6 +68,7 @@ export default function App() {
   const [data, setData] = useState<AppDataState | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [activeTab, setActiveTab] = useState<TabId>('planner');
+  const [studyTab, setStudyTab] = useState<StudyTab>('today');
   const [activeDeck, setActiveDeck] = useState<DeckName | 'Todos'>('Todos');
   const [undoStack, setUndoStack] = useState<ReviewUndoSnapshot[]>([]);
   const [prefillNotes, setPrefillNotes] = useState<{
@@ -354,7 +357,7 @@ export default function App() {
   const handleExtractFromSummary = (doc: StudySummaryDoc) => {
     setPrefillNotes({ title: doc.title, deck: doc.deck, content: doc.content });
     setPrefillNonce((n) => n + 1);
-    setActiveTab('add');
+    setStudyTab('add'); setActiveTab('studies');
     showToast('Rascunhos extraídos do resumo — edite antes de salvar.');
   };
 
@@ -430,17 +433,23 @@ export default function App() {
   }[] = [
     { id: 'planner', label: 'Meu planner', mobileLabel: 'Planner', icon: LayoutDashboard },
     {
-      id: 'today',
-      label: 'Estudar hoje',
-      mobileLabel: 'Estudar',
-      icon: Layers,
+      id: 'studies',
+      label: 'Estudos',
+      mobileLabel: 'Estudos',
+      icon: BookOpen,
       badge: dueCount > 0 ? dueCount : undefined,
     },
     { id: 'clinical', label: 'Plantão Clínico', mobileLabel: 'Plantão', icon: Stethoscope },
-    { id: 'schedule', label: 'Cronograma', mobileLabel: 'Plano', icon: CalendarDays },
-    { id: 'add', label: 'Adicionar', mobileLabel: 'Novo', icon: PlusCircle },
-    { id: 'library', label: 'Biblioteca', mobileLabel: 'Cards', icon: Library },
   ];
+
+  const studyNavItems: { id: StudyTab; label: string; icon: typeof Layers; badge?: number }[] = [
+    { id: 'today', label: 'Estudar hoje', icon: Layers, badge: dueCount > 0 ? dueCount : undefined },
+    { id: 'schedule', label: 'Cronograma', icon: CalendarDays },
+    { id: 'add', label: 'Novo resumo / flashcards', icon: PlusCircle },
+    { id: 'library', label: 'Biblioteca', icon: Library },
+  ];
+
+  const goStudy = (tab: StudyTab) => { setStudyTab(tab); setActiveTab('studies'); };
 
   const isDark = data.settings.theme === 'dark';
 
@@ -597,14 +606,27 @@ export default function App() {
               blocks={blocks}
               reviews={reviews}
               toggleBlock={handleToggleScheduleBlock}
-              study={() => { setActiveDeck('Todos'); setActiveTab('today'); }}
-              schedule={() => setActiveTab('schedule')}
+              study={() => { setActiveDeck('Todos'); goStudy('today'); }}
+              schedule={() => goStudy('schedule')}
               notify={showToast}
             />
           </Suspense>
         )}
 
-        {activeTab === 'today' && (
+        {activeTab === 'studies' && <>
+          <nav className="study-nav" aria-label="Estudos">
+            {studyNavItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button key={item.id} type="button" aria-current={studyTab === item.id ? 'page' : undefined}
+                  onClick={() => setStudyTab(item.id)}>
+                  <Icon size={15} /> {item.label}
+                  {item.badge !== undefined && <span className="badge">{item.badge}</span>}
+                </button>
+              );
+            })}
+          </nav>
+        {studyTab === 'today' && (
           <TodayScreen
             cards={data.cards}
             reviewLogs={data.reviewLogs}
@@ -613,20 +635,18 @@ export default function App() {
             now={now}
             reviews={reviews}
             blocks={blocks}
-            onGoSchedule={() => setActiveTab('schedule')}
+            onGoSchedule={() => setStudyTab('schedule')}
             canUndo={undoStack.length > 0}
             onSelectDeck={setActiveDeck}
             onRateCard={handleRateCard}
             onUndo={handleUndo}
             onCycleGoal={handleCycleGoal}
             onToggleRatingMode={handleToggleRatingMode}
-            onGoAdd={() => setActiveTab('add')}
+            onGoAdd={() => setStudyTab('add')}
           />
         )}
 
-        {activeTab === 'clinical' && <ClinicalPocketScreen />}
-
-        {activeTab === 'schedule' && (
+        {studyTab === 'schedule' && (
           <ScheduleScreen
             key={today}
             schedule={data.schedule}
@@ -634,11 +654,11 @@ export default function App() {
             reviews={reviews}
             onSaveSchedule={handleSaveSchedule}
             onToggleBlock={handleToggleScheduleBlock}
-            onGoStudy={() => { setActiveDeck('Todos'); setActiveTab('today'); }}
+            onGoStudy={() => { setActiveDeck('Todos'); setStudyTab('today'); }}
           />
         )}
 
-        {activeTab === 'add' && (
+        {studyTab === 'add' && (
           <AddScreen
             key={prefillNonce}
             existingCards={data.cards}
@@ -649,7 +669,7 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'library' && (
+        {studyTab === 'library' && (
           <LibraryScreen
             cards={data.cards}
             summaries={data.summaries}
@@ -664,6 +684,9 @@ export default function App() {
             onImportBackup={handleImportBackup}
           />
         )}
+        </>}
+
+        {activeTab === 'clinical' && <ClinicalPocketScreen />}
 
       </main>
 

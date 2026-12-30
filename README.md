@@ -18,9 +18,9 @@ Na versão de teste, o painel abre com a rotina e os estudos do dia. Use o lápi
 - **Agenda** organiza tarefas, compromissos e provas por dia, semana, mês e área. A sugestão para adiar tarefas sem horário nem prioridade considera os próximos sete dias e só move o item ao tocar em **Mover**.
 - **Hábitos** permite escolher dias da semana, treinos e desafios com data final. Toque no dia para registrar a atividade.
 - **Metas** liga objetivos mensais aos anuais. Ao adiar, o histórico continua no período anterior.
-- **Notas** aceita listas, busca e notas fixadas. **Mural** guarda frases e fotos por ano.
+- **Notas** aceita listas, busca e notas fixadas. **Lazer** reúne a wishlist de comprinhas (com foto opcional), os livros e as listas de compras pessoais.
 
-Os dados ficam no navegador e no aparelho em uso. Não há sincronização automática. Em **Biblioteca** (ou **Cards** no celular), use **Backup (.json)** para salvar uma cópia privada e **Restaurar** no outro aparelho. A restauração substitui os dados dos estudos e, se o arquivo incluir o planner, também substitui o planner local. Um arquivo antigo sem planner preserva o planner local.
+Os dados ficam no navegador e no aparelho em uso. Não há sincronização automática. Em **Estudos → Biblioteca**, use **Backup (.json)** para salvar uma cópia privada e **Restaurar** no outro aparelho. A restauração substitui os dados dos estudos e, se o arquivo incluir o planner, também substitui o planner local. Um arquivo antigo sem planner preserva o planner local.
 
 ## Como acompanhar o plano
 
@@ -65,7 +65,7 @@ O Plantão Clínico é material de estudo. Verifique a bula específica, os limi
 3. Toque em **Adicionar à Tela de Início** → **Adicionar**.
 4. O **PediR1** passa a abrir em tela cheia com o ícone rosé, funcionando mesmo **offline** no plantão.
 
-> **Dica de segurança:** os seus flashcards, datas do FSRS, resumos e mascote ficam salvos localmente no seu aparelho (IndexedDB). Use o botão **Backup .json** na aba **Biblioteca** periodicamente para guardar uma cópia no iCloud / Arquivos ou transferir para outro aparelho.
+> **Dica de segurança:** os seus flashcards, datas do FSRS, resumos e mascote ficam salvos localmente no seu aparelho (IndexedDB). Use o botão **Backup .json** em **Estudos → Biblioteca** periodicamente para guardar uma cópia no iCloud / Arquivos ou transferir para outro aparelho.
 
 ---
 
@@ -91,7 +91,7 @@ O arquivo [`standalone/pedir1_app.html`](standalone/pedir1_app.html) é um prot�
 - `src/lib/clinicalData.ts` — calculadora pediátrica (doses com seletor de concentração, Holliday-Segar com trava neonatal, 5 escores clínicos e calendário PNI 2026)
 - `src/lib/parsers.ts` — importação Anki/CSV/Quizlet e extração estruturada de notas
 - `src/lib/seedData.ts` — cards iniciais verificados (PNI 2026 / SBP / SUS / RLM) e rotina semanal inicial
-- `src/components/` — 7 telas com **Meu planner**, **Estudar hoje**, **Plantão Clínico**, **Cronograma**, **Adicionar**, **Biblioteca** e **Companheiro**
+- `src/components/` — telas de **Meu planner** (com **Lazer**: wishlist, livros e lista de compras), **Estudos** (Estudar hoje, Cronograma, Novo resumo/flashcards e Biblioteca), **Plantão Clínico** e **Companheiro**
 - `standalone/pedir1_app.html` — versão simplificada em arquivo único para visualização rápida offline
 
 ## Desenvolvimento local

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { usePlanner } from './usePlanner';
-import { ArrowUpRight, Bell, Wallet, BookOpen, CalendarDays, Check, ChevronRight, CircleCheck, Flower2, Images,
+import { ArrowUpRight, Bell, Wallet, BookOpen, CalendarDays, Check, ChevronRight, CircleCheck, Flower2, Gift,
   LayoutDashboard, ListChecks, NotebookPen, Pencil, Plus, Star, Target } from 'lucide-react';
 import { savePlanner } from '../../lib/db';
 import { gap, isPlanned, priorities, sortedTasks, checkRoutine,
-  type Planner, type Task, type Entry } from '../../lib/planner';
+  type Planner, type Task, type Entry, type Note, type Wish } from '../../lib/planner';
 import { shortDate, type BlockPlan, type ReviewPlan } from '../../lib/studyPlan';
 import { BillEditor, Finances, PaymentRow } from './Finances';
 import { reminders, recordPayment, type Due, type Bill, type BillType } from '../../lib/finances';
@@ -20,7 +20,7 @@ const sections = [
   { title: 'Finanças', icon: Wallet, add: 'Novo' },
   { title: 'Metas', icon: Target, add: 'Meta' },
   { title: 'Notas', icon: NotebookPen, add: 'Nota' },
-  { title: 'Mural', icon: Images, add: 'Sonho' },
+  { title: 'Lazer', icon: Gift, add: 'Comprinha' },
 ] as const;
 type Page = typeof sections[number]['title'];
 interface Props {
@@ -49,7 +49,7 @@ export default function PlannerScreen({ now, reviews, blocks, study, schedule, t
   const [page, setPage] = useState<Page>('Painel');
   const [day, setDay] = useState(today);
   const [period, setPeriod] = useState(today.slice(0, 7));
-  const [year, setYear] = useState(today.slice(0, 4));
+  const [leisure, setLeisure] = useState<'wishlist' | 'livros' | 'compras'>('wishlist');
   const [financeMonth, setFinanceMonth] = useState(today.slice(0, 7));
   const [payment, setPayment] = useState<{ item: Due; base: Planner } | null>(null);
   const [draft, setDraft] = useState<{ entry: Entry | { kind: 'name'; name: string }; base: Planner } | null>(null);
@@ -131,7 +131,10 @@ export default function PlannerScreen({ now, reviews, blocks, study, schedule, t
       case 'Finanças': return newBill('Despesa');
       case 'Metas': return edit({ ...base(), kind: 'goal', period, status: 'Em andamento', yearlyId: '', detail: '' });
       case 'Notas': return edit({ ...base(), kind: 'note', pinned: false, text: '', checklist: [] });
-      case 'Mural': return edit({ ...base(), kind: 'wish', image: '', year });
+      case 'Lazer':
+        if (leisure === 'livros') return edit({ ...base(), kind: 'note', area: 'Livros', pinned: false, text: '', checklist: [] });
+        if (leisure === 'compras') return edit({ ...base(), kind: 'note', area: 'Compras', title: 'Lista de compras', pinned: false, text: '', checklist: [] });
+        return edit({ ...base(), kind: 'wish', area: 'Lazer', image: '', year: today.slice(0, 4) });
     }
   }
 
@@ -147,10 +150,10 @@ export default function PlannerScreen({ now, reviews, blocks, study, schedule, t
             onClick={() => setDraft({ entry: { kind: 'name', name: p.name }, base: p })}><Pencil size={14}/></button>}
         </div>
       </div>
-      <button className="btn btn-primary" onClick={create}><Plus size={17}/>{current.add}</button>
+      <button className="btn btn-primary" onClick={create}><Plus size={17}/>{page === 'Lazer' ? (leisure === 'livros' ? 'Livro' : leisure === 'compras' ? 'Lista' : 'Comprinha') : current.add}</button>
     </header>
-    <nav className="pl-nav" aria-label="Planner">{sections.filter(s => s.title !== 'Mural').map(({ title, icon: Icon }) =>
-      <button key={title} aria-current={page === title || (page === 'Mural' && title === 'Notas') ? 'page' : undefined} onClick={() => go(title)}><Icon size={16}/>{title}</button>)}</nav>
+    <nav className="pl-nav" aria-label="Planner">{sections.map(({ title, icon: Icon }) =>
+      <button key={title} aria-current={page === title ? 'page' : undefined} onClick={() => go(title)}><Icon size={16}/>{title}</button>)}</nav>
     {page === 'Painel' && <>
       <div className="pl-metrics">
         <Metric label="Tarefas de hoje" icon={ListChecks} value={todaysTasks.length ? done + ' de ' + todaysTasks.length : 'Sem tarefas'} count={done} total={todaysTasks.length}
@@ -220,12 +223,19 @@ export default function PlannerScreen({ now, reviews, blocks, study, schedule, t
     {page === 'Hábitos' && <RoutineList {...actions} routines={routines}/>}
     {page === 'Metas' && <Goals {...actions} goals={p.entries.filter(e => e.kind === 'goal')} period={period} select={setPeriod}/>}
     {page === 'Finanças' && <Finances bills={bills} alerts={alerts} month={financeMonth} select={setFinanceMonth} create={newBill} {...financeActions}/>}
-    {(page === 'Notas' || page === 'Mural') && <div className="pl-options">
-      <button aria-pressed={page === 'Notas'} onClick={() => go('Notas')}>Notas e listas</button>
-      <button aria-pressed={page === 'Mural'} onClick={() => go('Mural')}>Mural dos sonhos</button>
-    </div>}
-    {page === 'Notas' && <Notes {...actions} notes={p.entries.filter(e => e.kind === 'note')}/>}
-    {page === 'Mural' && <Board {...actions} wishes={p.entries.filter(e => e.kind === 'wish')} year={year} select={setYear}/>}
+    {page === 'Notas' && <Notes {...actions} notes={p.entries.filter((e): e is Note => e.kind === 'note' && e.area !== 'Livros' && e.area !== 'Compras')}/>}
+    {page === 'Lazer' && <>
+      <div className="pl-options" role="tablist" aria-label="Lazer">
+        <button aria-pressed={leisure === 'wishlist'} onClick={() => setLeisure('wishlist')}>Wishlist de comprinhas</button>
+        <button aria-pressed={leisure === 'livros'} onClick={() => setLeisure('livros')}>Livros</button>
+        <button aria-pressed={leisure === 'compras'} onClick={() => setLeisure('compras')}>Lista de compras</button>
+      </div>
+      {leisure === 'wishlist' && <Board {...actions} wishes={p.entries.filter((e): e is Wish => e.kind === 'wish')}/>}
+      {leisure === 'livros' && <Notes {...actions} emptyLabel="Adicionar um livro (lendo, quero ler ou terminei)"
+        notes={p.entries.filter((e): e is Note => e.kind === 'note' && e.area === 'Livros')}/>}
+      {leisure === 'compras' && <Notes {...actions} emptyLabel="Criar uma lista de compras"
+        notes={p.entries.filter((e): e is Note => e.kind === 'note' && e.area === 'Compras')}/>}
+    </>}
     {payment && <BillEditor initial={payment.item} existing={!!payment.base.bills?.some(b => b.id === payment.item.bill.id)}
       save={saveBill} close={() => setPayment(null)}/>}
     {draft && <Editor initial={draft.entry} planner={draft.base} close={() => setDraft(null)} save={save}/>}
